@@ -26,6 +26,24 @@ It is intentionally framework-free. The client is choosing a direction; the prod
 
 ---
 
+## The three directions
+
+<p align="center">
+  <img src="docs/preview/layout-a.jpg" alt="Direction A — Maison Editorial" width="32%">
+  <img src="docs/preview/layout-b.jpg" alt="Direction B — Galerie Blanche" width="32%">
+  <img src="docs/preview/layout-c.jpg" alt="Direction C — Cinema Noir" width="32%">
+</p>
+
+<p align="center">
+  <strong>A · Maison Editorial</strong> — obsidian, asymmetric, magazine-like<br>
+  <strong>B · Galerie Blanche</strong> — ivory, centred, architectural<br>
+  <strong>C · Cinema Noir</strong> — full-bleed, title-card, immersive
+</p>
+
+The review hub at `site/index.html` presents all three alongside the six identities, with live screenshots and rationale.
+
+---
+
 ## See it in sixty seconds
 
 ```bash
