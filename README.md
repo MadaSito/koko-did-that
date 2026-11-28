@@ -70,7 +70,14 @@ docker compose up -d --build
 curl http://127.0.0.1:8080/healthz
 ```
 
-GitHub Pages deploys automatically from `site/` on every push to `main` — see `.github/workflows/pages.yml`.
+### GitHub Pages
+
+The workflow in `.github/workflows/pages.yml` publishes `site/` on every push to `main`. Two one-time settings are required, because the workflow token is not allowed to create a Pages site:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+2. **Settings → Secrets and variables → Actions → Variables → New repository variable:** `PAGES_ENABLED` = `true`.
+
+Until both are set, the workflow skips cleanly instead of failing. After that, the site is published at `https://<owner>.github.io/koko-did-that/` on every push.
 
 ---
 

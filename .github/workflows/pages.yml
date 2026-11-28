@@ -19,6 +19,9 @@ concurrency:
 
 jobs:
   build:
+    # Pages must be enabled once in Settings → Pages → Source: GitHub Actions,
+    # then set the repository variable PAGES_ENABLED=true.
+    if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
