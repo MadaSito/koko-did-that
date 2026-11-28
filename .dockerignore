@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+npm-debug.log*
+brand
+docs
+scripts
+deploy
+tests
+*.md
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

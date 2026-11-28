@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Accessibility Statement — KOKO DID THAT</title>
+  <meta name="description" content="KOKO DID THAT's commitment to WCAG 2.1 AA and ADA accessibility, what has been implemented, and how to tell us about a barrier.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#FAF9F6">
+  <link rel="icon" href="../assets/img/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/img/brand/apple-touch-icon.png">
+  <link rel="preload" href="../assets/fonts/cormorant-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/jakarta-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/legal.css">
+</head>
+<body class="doc">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="doc-nav">
+    <a href="../index.html" aria-label="KOKO DID THAT — design review home">
+      <img src="../assets/img/brand/nav-light.svg" alt="KOKO DID THAT" width="275" height="18">
+    </a>
+    <a class="doc-nav__back" href="../index.html">← Design review</a>
+  </header>
+
+  <main id="main">
+    <div class="container">
+      <div class="doc-head">
+        <p class="eyebrow">Legal</p>
+        <h1>Accessibility Statement</h1>
+        <p>Luxury should not be exclusive in the ways that matter. This site is built to be used by everyone, on any device, with a keyboard, a screen reader, a magnifier or a switch.</p>
+        <div class="doc-head__meta">
+          <span>Conformance target: WCAG 2.1 AA</span>
+          <span>Also aligned with ADA Title III</span>
+          <span>Last reviewed 28 November 2026</span>
+        </div>
+      </div>
+
+      <div class="doc-layout">
+        <nav class="doc-toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#commitment">Our commitment</a></li>
+            <li><a href="#standard">The standard</a></li>
+            <li><a href="#done">What we have done</a></li>
+            <li><a href="#testing">How we test</a></li>
+            <li><a href="#limits">Known limitations</a></li>
+            <li><a href="#feedback">Tell us about a barrier</a></li>
+            <li><a href="#enforcement">Enforcement</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <h2 id="commitment">1. Our commitment</h2>
+          <p>KOKO DID THAT is committed to making its website and digital services accessible to people with disabilities. Accessibility is treated as a design requirement from the first sketch, not a remediation project after launch. It is checked in every pull request that touches the interface.</p>
+
+          <h2 id="standard">2. The standard we work to</h2>
+          <p>We aim to conform to the <strong>Web Content Accessibility Guidelines (WCAG) 2.1 at Level AA</strong>, the standard referenced by the ADA in the United States and by the UAE Government Digital Standards. Where a WCAG technique does not cover a real-world barrier, we follow the intent of the guideline rather than the letter.</p>
+          <p>This statement covers the marketing website. The client portal, booking flow and mobile applications will publish their own statements when they launch, tested against the same standard plus WCAG 2.2 where applicable.</p>
+
+          <h2 id="done">3. What we have implemented</h2>
+          <ul>
+            <li><strong>Structure</strong> — semantic landmarks, one H1 per page, ordered headings, and a skip link as the first focusable element.</li>
+            <li><strong>Keyboard</strong> — every control, link, gallery filter, lightbox and dialog is operable without a mouse, in a logical order, with focus returned to where it started when a dialog closes.</li>
+            <li><strong>Focus</strong> — a visible, high-contrast focus ring that is never removed, including on dark and gold surfaces.</li>
+            <li><strong>Contrast</strong> — body text and interface text meet or exceed 4.5:1; large display text meets 3:1. Gold is never used for small text on a light ground; a deeper gold is substituted automatically.</li>
+            <li><strong>Touch targets</strong> — interactive controls are at least 44 × 44 CSS pixels, with generous spacing on mobile.</li>
+            <li><strong>Motion</strong> — animations, reveals and the scrolling marquee stop when the operating system requests reduced motion, and no content depends on animation to appear.</li>
+            <li><strong>Images</strong> — descriptive alternative text for meaningful images, empty alternative text for decoration, and no text baked into images.</li>
+            <li><strong>Forms</strong> — visible labels, programmatic associations, inline error messages announced to assistive technology, and no reliance on colour alone.</li>
+            <li><strong>Zoom and reflow</strong> — content remains usable at 200% zoom and at 320 CSS pixels wide without horizontal scrolling.</li>
+            <li><strong>Language</strong> — the page language is declared, and the document is written in plain English at roughly a secondary-school reading level.</li>
+            <li><strong>Consent</strong> — the privacy banner is a labelled region, does not trap focus, and can be dismissed by keyboard.</li>
+          </ul>
+
+          <h2 id="testing">4. How we test</h2>
+          <p>Each release is checked with a combination of automated and manual methods:</p>
+          <ul>
+            <li>Automated scanning with axe-core on every page, at desktop and mobile widths.</li>
+            <li>A contrast audit of every foreground and background token pair used in the design system.</li>
+            <li>Manual keyboard-only walkthroughs of the navigation, gallery, lightbox, forms and consent dialog.</li>
+            <li>Screen reader spot checks with VoiceOver (Safari and iOS) and NVDA (Firefox and Windows).</li>
+            <li>Zoom and reflow checks at 200% and 400%, and at 320 px width.</li>
+            <li>A link and landmark integrity check as part of continuous integration.</li>
+          </ul>
+          <p>The automated checks run in the repository’s CI pipeline; a formal third-party audit is scheduled before public launch.</p>
+
+          <h2 id="limits">5. Known limitations</h2>
+          <p>We would rather tell you than have you discover it:</p>
+          <ul>
+            <li><strong>Third-party links</strong> — WhatsApp, Instagram and payment pages are outside our control and may not meet the same standard. We choose accessible providers where we can.</li>
+            <li><strong>Decorative photography</strong> — some campaign imagery is intentionally atmospheric and low-contrast. Where an image carries meaning, the meaning is repeated in text.</li>
+            <li><strong>Arabic localisation</strong> — the site is currently English-only. A right-to-left Arabic edition with full parity is planned; until then, Arabic-speaking clients can contact us on WhatsApp and we will respond in Arabic.</li>
+          </ul>
+
+          <h2 id="feedback">6. Tell us about a barrier</h2>
+          <p>If something on this site is difficult or impossible for you to use, we want to know. Email <a href="mailto:access@kokodidthat.com">access@kokodidthat.com</a> with the page, what you were trying to do and the assistive technology you use, or call or message us on WhatsApp. We aim to acknowledge within two business days and to fix confirmed barriers within ten.</p>
+          <p>If you need information from this site in another format — large print, plain text, audio — ask and we will provide it at no cost.</p>
+
+          <h2 id="enforcement">7. Enforcement and review</h2>
+          <p>This statement is reviewed at least every twelve months, and whenever the design system or a core user journey changes. The date of the last review is shown at the top of this page.</p>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="doc-foot">
+    <div class="container">
+      <div class="doc-foot__row">
+        <p>© <span data-year>2026</span> KOKO DID THAT</p>
+        <p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a> · <a href="accessibility.html">Accessibility</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/app.js" defer></script>
+</body>
+</html>

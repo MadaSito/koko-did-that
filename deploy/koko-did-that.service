@@ -1,0 +1,61 @@
+[Unit]
+Description=KOKO DID THAT — marketing site
+Documentation=https://github.com/MadaSito/koko-did-that
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=koko
+Group=koko
+WorkingDirectory=/opt/koko-did-that
+
+Environment=NODE_ENV=production
+Environment=PORT=8080
+Environment=HOST=127.0.0.1
+Environment=SITE_ROOT=/opt/koko-did-that/site
+EnvironmentFile=-/etc/koko-did-that/koko.env
+
+ExecStart=/usr/bin/node /opt/koko-did-that/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# --- Hardening (zero trust at the process level) --------------------------
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateUsers=false
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+# Read-only application tree; only logs (if enabled) are writable.
+ReadOnlyPaths=/opt/koko-did-that
+ReadWritePaths=/var/log/koko-did-that
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=koko-did-that
+
+[Install]
+WantedBy=multi-user.target

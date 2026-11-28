@@ -1,0 +1,137 @@
+/* ==========================================================================
+   KOKO DID THAT — Design tokens
+   Single source of truth for colour, type, space, motion.
+   All pairings used for text are verified at WCAG 2.1 AA or better.
+   ========================================================================== */
+
+:root {
+  /* --- Brand palette ---------------------------------------------------- */
+  --c-obsidian: #0d0d0d;
+  --c-obsidian-2: #121212;
+  --c-obsidian-3: #191919;
+  --c-obsidian-4: #232323;
+  --c-ivory: #faf9f6;
+  --c-champagne: #f5ebe0;
+  --c-sand: #eadbc8;
+  --c-gold: #d4af37;
+  --c-gold-soft: #c5a059;
+  --c-gold-deep: #7a5a24;
+  --c-charcoal: #1a1a1a;
+  --c-muted-light: #5a5148;
+  --c-muted-dark: #bdb3a4;
+
+  /* --- Semantic (dark default) ------------------------------------------ */
+  --bg: var(--c-obsidian);
+  --bg-elev: var(--c-obsidian-2);
+  --bg-inset: var(--c-obsidian-3);
+  --fg: var(--c-ivory);
+  --fg-muted: var(--c-muted-dark);
+  --accent: var(--c-gold);
+  --accent-ink: var(--c-obsidian);
+  --rule: rgb(212 175 55 / 0.22);
+  --rule-strong: rgb(212 175 55 / 0.45);
+  --focus: #f2d98b;
+  --overlay: rgb(13 13 13 / 0.72);
+
+  /* --- Type ------------------------------------------------------------- */
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-label: "Jost", "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --fs-display-xl: clamp(2.9rem, 8.4vw, 8rem);
+  --fs-display-l: clamp(2.35rem, 5.6vw, 4.75rem);
+  --fs-display-m: clamp(1.85rem, 3.6vw, 3rem);
+  --fs-display-s: clamp(1.45rem, 2.4vw, 2rem);
+  --fs-lead: clamp(1.0625rem, 1.35vw, 1.25rem);
+  --fs-body: clamp(1rem, 1.05vw, 1.0625rem);
+  --fs-small: 0.875rem;
+  --fs-micro: 0.6875rem;
+
+  --lh-display: 0.98;
+  --lh-tight: 1.08;
+  --lh-body: 1.72;
+
+  --tracking-display: -0.015em;
+  --tracking-label: 0.26em;
+  --tracking-wide: 0.14em;
+
+  /* --- Space ------------------------------------------------------------ */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --section-y: clamp(4.5rem, 9vw, 9rem);
+
+  --container: 1440px;
+  --container-narrow: 980px;
+  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+
+  /* --- Form ------------------------------------------------------------- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+  --border: 1px solid var(--rule);
+
+  /* --- Motion ----------------------------------------------------------- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 180ms;
+  --dur: 420ms;
+  --dur-slow: 900ms;
+
+  /* --- Elevation -------------------------------------------------------- */
+  --shadow-soft: 0 24px 60px -32px rgb(0 0 0 / 0.55);
+  --shadow-lift: 0 40px 90px -40px rgb(0 0 0 / 0.7);
+
+  color-scheme: dark;
+}
+
+/* Light editorial surfaces ------------------------------------------------ */
+.theme-ivory {
+  --bg: var(--c-ivory);
+  --bg-elev: #ffffff;
+  --bg-inset: var(--c-champagne);
+  --fg: var(--c-charcoal);
+  --fg-muted: var(--c-muted-light);
+  --accent: var(--c-gold-deep);
+  --accent-ink: var(--c-ivory);
+  --rule: rgb(26 26 26 / 0.14);
+  --rule-strong: rgb(26 26 26 / 0.28);
+  --focus: #7a5a1f;
+  --overlay: rgb(250 249 246 / 0.8);
+  color-scheme: light;
+}
+
+.theme-champagne {
+  --bg: var(--c-champagne);
+  --bg-elev: #fbf5ee;
+  --bg-inset: var(--c-sand);
+  --fg: var(--c-charcoal);
+  --fg-muted: #5f564b;
+  --accent: var(--c-gold-deep);
+  --accent-ink: var(--c-ivory);
+  --rule: rgb(26 26 26 / 0.16);
+  --rule-strong: rgb(26 26 26 / 0.3);
+  --focus: #6f5119;
+  --overlay: rgb(245 235 224 / 0.82);
+  color-scheme: light;
+}
+
+/* High-contrast preference ------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root {
+    --fg-muted: #ded6c9;
+    --rule: rgb(212 175 55 / 0.45);
+  }
+  .theme-ivory,
+  .theme-champagne {
+    --fg-muted: #3b352d;
+    --rule: rgb(26 26 26 / 0.35);
+  }
+}

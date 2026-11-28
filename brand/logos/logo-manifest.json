@@ -1,0 +1,99 @@
+{
+  "brand": "KOKO DID THAT",
+  "concepts": [
+    {
+      "id": "01-statement",
+      "number": "01",
+      "name": "The Statement",
+      "slug": "statement",
+      "description": "Roman capitals answered by an italic signature. Confident, editorial, unmistakably a fashion house.",
+      "files": {
+        "dark": "brand/logos/svg/01-statement-dark.svg",
+        "light": "brand/logos/svg/01-statement-light.svg",
+        "gold": "brand/logos/svg/01-statement-gold.svg"
+      }
+    },
+    {
+      "id": "02-maison",
+      "number": "02",
+      "name": "The Maison",
+      "slug": "maison",
+      "description": "A stacked haute-couture lockup in a razor-thin Didone. Architectural, quiet, expensive.",
+      "files": {
+        "dark": "brand/logos/svg/02-maison-dark.svg",
+        "light": "brand/logos/svg/02-maison-light.svg",
+        "gold": "brand/logos/svg/02-maison-gold.svg"
+      }
+    },
+    {
+      "id": "03-seal",
+      "number": "03",
+      "name": "The Seal",
+      "slug": "seal",
+      "description": "A circular house stamp with engraved lettering. Reads as heritage and provenance on packaging.",
+      "files": {
+        "dark": "brand/logos/svg/03-seal-dark.svg",
+        "light": "brand/logos/svg/03-seal-light.svg",
+        "gold": "brand/logos/svg/03-seal-gold.svg"
+      }
+    },
+    {
+      "id": "04-question",
+      "number": "04",
+      "name": "The Question",
+      "slug": "question",
+      "description": "The wordmark plus an oversized gold question mark. Owns the brand's built-in conversation.",
+      "files": {
+        "dark": "brand/logos/svg/04-question-dark.svg",
+        "light": "brand/logos/svg/04-question-light.svg",
+        "gold": "brand/logos/svg/04-question-gold.svg"
+      }
+    },
+    {
+      "id": "05-deco",
+      "number": "05",
+      "name": "The Deco",
+      "slug": "deco",
+      "description": "Wide-tracked geometric capitals framed by art-deco rules. Cosmopolitan, hotel-lobby elegance.",
+      "files": {
+        "dark": "brand/logos/svg/05-deco-dark.svg",
+        "light": "brand/logos/svg/05-deco-light.svg",
+        "gold": "brand/logos/svg/05-deco-gold.svg"
+      }
+    },
+    {
+      "id": "06-heirloom",
+      "number": "06",
+      "name": "The Heirloom",
+      "slug": "heirloom",
+      "description": "A diamond monogram beside a two-line wordmark. Jewellery-box formality with a modern cut.",
+      "files": {
+        "dark": "brand/logos/svg/06-heirloom-dark.svg",
+        "light": "brand/logos/svg/06-heirloom-light.svg",
+        "gold": "brand/logos/svg/06-heirloom-gold.svg"
+      }
+    },
+    {
+      "id": "07-monogram",
+      "number": "07",
+      "name": "The Monogram",
+      "slug": "monogram",
+      "description": "Standalone diamond monogram for avatars, packaging seals and favicons.",
+      "files": {
+        "dark": "brand/logos/svg/07-monogram-dark.svg",
+        "light": "brand/logos/svg/07-monogram-light.svg",
+        "gold": "brand/logos/svg/07-monogram-gold.svg"
+      }
+    },
+    {
+      "id": "08-app-icon",
+      "number": "08",
+      "name": "App Icon",
+      "slug": "app-icon",
+      "description": "Opaque square icon for favicons, social avatars and app stores.",
+      "files": {
+        "dark": "brand/logos/svg/08-app-icon.svg"
+      }
+    }
+  ]
+}

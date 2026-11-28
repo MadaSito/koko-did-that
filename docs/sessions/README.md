@@ -1,0 +1,20 @@
+# Session Log
+
+A chronological record of every working session on this project: the prompt as written, what was understood, what was produced, what broke, and what was verified. It exists so that anyone picking up the project later — a developer, a designer, the client — can reconstruct the reasoning without reading a chat transcript.
+
+| Session | Date | Focus | Outcome |
+| --- | --- | --- | --- |
+| [001](SESSION-001.md) | 2026-11-28 | Design review build: identity, three directions, deployment, documentation | Complete, awaiting selection |
+
+## Format
+
+Each entry records:
+
+1. **Metadata** — date, participants, deliverable, status.
+2. **Prompt** — the client's words, verbatim.
+3. **Interpretation** — what the request was taken to mean and why.
+4. **Work performed** — a stage-by-stage table.
+5. **Decisions** — choices worth remembering, linked to ADRs where relevant.
+6. **Issues found and fixed** — including the ones the client never saw.
+7. **Verification** — the checks that were actually run.
+8. **Open items** — what the next session must resolve.

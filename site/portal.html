@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Client Portal — KOKO DID THAT</title>
+  <meta name="description" content="The KOKO DID THAT client portal: appointments, formula history and private previews. Preview of the sign-in experience.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0D0D0D">
+  <link rel="icon" href="assets/img/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/cormorant-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jakarta-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/legal.css">
+</head>
+<body class="portal">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="portal-nav">
+    <a href="index.html" aria-label="KOKO DID THAT — design review home">
+      <img src="assets/img/brand/nav-dark.svg" alt="KOKO DID THAT" width="275" height="18">
+    </a>
+    <a class="portal-nav__back" href="index.html">← Design review</a>
+  </header>
+
+  <main id="main">
+    <div class="portal-card">
+      <p class="eyebrow">Client portal · Preview</p>
+      <h1>The atelier,<br>in your pocket.</h1>
+      <p>Appointments, formula history, private previews and receipts — in one place. The portal is being built alongside the production site; this page previews the sign-in experience.</p>
+
+      <ul class="portal-list">
+        <li>
+          <span>Email and password with multi-factor authentication</span>
+          <span class="status">Primary</span>
+        </li>
+        <li>
+          <span>Microsoft Entra ID</span>
+          <span class="status status--soon">Planned</span>
+        </li>
+        <li>
+          <span>Google</span>
+          <span class="status status--soon">Planned</span>
+        </li>
+        <li>
+          <span>OpenID Connect (custom provider)</span>
+          <span class="status status--soon">Planned</span>
+        </li>
+      </ul>
+
+      <p class="portal-note">Local sign-in is the default and will always work, even if a social provider is unavailable. Every account is protected by MFA, sessions are short-lived, and every sign-in is written to the audit log. No passwords are ever stored in readable form.</p>
+
+      <p class="mt-5"><a class="btn btn--gold" href="layout-a.html#contact">Request early access</a></p>
+    </div>
+  </main>
+
+  <footer class="portal-foot">
+    <div class="container">
+      <div class="portal-foot__row">
+        <p>© <span data-year>2026</span> KOKO DID THAT</p>
+        <p><a href="legal/privacy.html">Privacy</a> · <a href="legal/terms.html">Terms</a> · <a href="legal/accessibility.html">Accessibility</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>
