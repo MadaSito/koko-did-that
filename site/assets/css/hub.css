@@ -561,3 +561,12 @@
   color: #d8d0c2;
   max-width: 80ch;
 }
+
+.hub-nav__meta a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hub-nav__meta a:hover {
+  color: var(--c-gold);
+}

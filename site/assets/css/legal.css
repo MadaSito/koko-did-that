@@ -408,3 +408,18 @@
 .portal-nav__back:hover {
   color: var(--c-gold);
 }
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.table-scroll table {
+  min-width: 560px;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--c-gold-deep);
+  outline-offset: 4px;
+}
