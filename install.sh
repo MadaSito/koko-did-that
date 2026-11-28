@@ -39,7 +39,7 @@ SOURCE_DIR=""
 TMP_CLONE=""
 
 # --- output -----------------------------------------------------------------
-c_reset=$'\033[0m'; c_gold=$'\033[38;5;179m'; c_dim=$'\033[2m'; c_red=$'\033[31m'
+c_reset=$'\033[0m'; c_gold=$'\033[38;5;179m'; c_red=$'\033[31m'
 say()  { printf '%s\n' "$*"; }
 step() { printf '\n%s▸ %s%s\n' "$c_gold" "$*" "$c_reset"; }
 warn() { printf '%s! %s%s\n' "$c_red" "$*" "$c_reset" >&2; }
