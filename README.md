@@ -49,12 +49,20 @@ The review hub at `site/index.html` presents all three alongside the ten identit
 Ten concepts in two series, each drawn as vector outlines in obsidian, ivory and gold.
 
 <p align="center">
-  <img src="docs/preview/series-b.jpg" alt="Series B — The Arch, The Masthead, The Monoline, The Braid" width="88%">
+  <img src="docs/preview/series-a.jpg" alt="Series A — The Statement, The Maison, The Seal, The Question, The Deco, The Heirloom" width="80%">
 </p>
 
 <p align="center">
-  <strong>Series A</strong> — 01 Statement · 02 Maison · 03 Seal · 04 Question · 05 Deco · 06 Heirloom<br>
-  <strong>Series B</strong> — 09 Arch · 10 Masthead · 11 Monoline · 12 Braid
+  <strong>Series A, the original six</strong> — 01 Statement · 02 Maison · 03 Seal · 04 Question · 05 Deco · 06 Heirloom<br>
+  plus 07 The Monogram and 08 the App Icon
+</p>
+
+<p align="center">
+  <img src="docs/preview/series-b.jpg" alt="Series B — The Arch, The Masthead, The Monoline, The Braid" width="80%">
+</p>
+
+<p align="center">
+  <strong>Series B, drawn after the first review</strong> — 09 Arch · 10 Masthead · 11 Monoline · 12 Braid
 </p>
 
 Series A answers "how should the name be set?"; Series B answers "what does the house look like when the name is not there?" The gallery at `site/logos.html` shows every mark in all three colourways.
