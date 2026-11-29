@@ -5,6 +5,7 @@ A chronological record of every working session on this project: the prompt as w
 | Session | Date | Focus | Outcome |
 | --- | --- | --- | --- |
 | [001](SESSION-001.md) | 2026-11-28 | Design review build: identity, three directions, deployment, documentation | Complete, awaiting selection |
+| [002](SESSION-002.md) | 2026-11-29 | Four new identity concepts (Series B): Arch, Masthead, Monoline, Braid | Complete, ten concepts under review |
 
 ## Format
 

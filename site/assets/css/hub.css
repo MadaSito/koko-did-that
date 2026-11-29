@@ -56,6 +56,11 @@
   .hub-nav__meta {
     font-size: 0.55rem;
     letter-spacing: 0.16em;
+    white-space: nowrap;
+  }
+
+  .hub-nav img {
+    height: 14px;
   }
 }
 
@@ -569,4 +574,107 @@
 
 .hub-nav__meta a:hover {
   color: var(--c-gold);
+}
+
+/* --- Series grouping ------------------------------------------------------ */
+.series-head {
+  margin-bottom: 1.25rem;
+}
+
+.series-head--second {
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+}
+
+.series-head__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgb(212 175 55 / 0.45);
+  font-family: var(--font-label);
+  font-size: 0.55rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+.series-head__tag--muted {
+  border-color: var(--rule);
+  color: var(--c-muted-dark);
+}
+
+.series-head h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  line-height: 1.1;
+}
+
+.series-head p {
+  margin-top: 0.5rem;
+  max-width: 62ch;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--c-muted-dark);
+}
+
+@media (min-width: 1100px) {
+  .logo-grid--four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .logo-grid--four .logo-card__stage {
+    min-height: 170px;
+  }
+
+  .logo-grid--four .logo-card__stage img {
+    max-height: 118px;
+  }
+
+  .logo-grid--four .logo-card__desc {
+    font-size: 0.72rem;
+  }
+}
+
+.series-divider {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: clamp(2rem, 4vw, 3rem) 0;
+}
+
+.series-divider span {
+  font-family: var(--font-label);
+  font-size: 0.58rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--c-muted-dark);
+  white-space: nowrap;
+}
+
+.series-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.logo-grid--four .logo-card__stage img.is-tall {
+  max-height: 168px;
+}
+
+.logo-grid--four .logo-card__stage img.is-narrow {
+  max-height: 138px;
+}
+
+.concept__stage {
+  padding: 32px 24px;
+}
+
+.concept__stage img {
+  max-height: 200px;
+}
+
+.concept__stage img.is-tall {
+  max-height: 260px;
 }

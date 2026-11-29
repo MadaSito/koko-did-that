@@ -16,7 +16,7 @@ This repository holds the **marketing website mockup**, the **identity system**,
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier — braiding, protective styling, wigs, editorial, bridal, mobile service |
-| Phase | Design Review 01 — six logo concepts + three full layout directions |
+| Phase | Design Review 01 — ten logo concepts in two series + three full layout directions |
 | Repository | `MadaSito/koko-did-that` |
 | Primary domain (proposed) | `kokodidthat.com` |
 | WhatsApp (placeholder) | `+971 50 123 4567` — **must be replaced before launch** |
@@ -28,7 +28,7 @@ This repository holds the **marketing website mockup**, the **identity system**,
 
 Delivered:
 
-1. Six logo concepts plus monogram and app icon, each in dark / light / gold colourways, as true vector outlines (no font dependency).
+1. Ten logo concepts in two series — Series A (six) and Series B (four) — plus monogram and app icon, each in dark / light / gold colourways, as true vector outlines (no font dependency).
 2. Three complete, responsive marketing page directions (A, B, C) with real content, imagery and interactions.
 3. A design-review hub and an identity gallery for client selection.
 4. Deployment for VPS (systemd + nginx), Docker Compose, and GitHub Pages, with an interactive installer.
@@ -75,6 +75,10 @@ Fonts are self-hosted, subset to Latin, converted to WOFF2 (~30 KB each). No Goo
 
 ### Logo concepts
 
+Two series, drawn a day apart. Series A answers "how should the name be set?"; Series B answers "what should the house look like when the name is not there?".
+
+**Series A — the original six**
+
 | # | Name | Idea | File stem |
 | --- | --- | --- | --- |
 | 01 | The Statement | Roman caps answered by an italic signature | `01-statement` |
@@ -86,7 +90,16 @@ Fonts are self-hosted, subset to Latin, converted to WOFF2 (~30 KB each). No Goo
 | 07 | The Monogram | Standalone diamond monogram | `07-monogram-*` |
 | 08 | App Icon | Opaque square icon | `08-app-icon` |
 
-Every mark exists in `dark`, `light` and `gold` colourways. **Working assumption for the layouts:** concept **01 The Statement** is used in navigation, pending the client's selection.
+**Series B — four new directions**
+
+| # | Name | Idea | File stem |
+| --- | --- | --- | --- |
+| 09 | The Arch | A doorway arch in one gold line, the initial held inside it, keystone diamond above | `09-arch` |
+| 10 | The Masthead | Editorial masthead: issue line, hairline rule with diamond, oversized `KOKO`, tracked `DID THAT` | `10-masthead` |
+| 11 | The Monoline | Geometric monoline wordmark closed with a gold full stop and a hairline rule | `11-monoline` |
+| 12 | The Braid | Three woven strands, the centre one gold — the craft itself as a symbol | `12-braid` |
+
+Every mark exists in `dark`, `light` and `gold` colourways. **Working assumption for the layouts:** concept **01 The Statement** is used in navigation, pending the client's selection. The designer's current recommendation is **10 The Masthead** for the wordmark system and **12 The Braid** as the standalone symbol.
 
 ### Layout directions
 

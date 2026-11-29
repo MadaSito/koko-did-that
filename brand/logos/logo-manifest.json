@@ -94,6 +94,54 @@
       "files": {
         "dark": "brand/logos/svg/08-app-icon.svg"
       }
+    },
+    {
+      "id": "09-arch",
+      "number": "09",
+      "name": "The Arch",
+      "slug": "arch",
+      "description": "A doorway arch drawn in one gold line, with the initial held inside it. Architectural, welcoming, quietly Dubai.",
+      "files": {
+        "dark": "brand/logos/svg/09-arch-dark.svg",
+        "light": "brand/logos/svg/09-arch-light.svg",
+        "gold": "brand/logos/svg/09-arch-gold.svg"
+      }
+    },
+    {
+      "id": "10-masthead",
+      "number": "10",
+      "name": "The Masthead",
+      "slug": "masthead",
+      "description": "An editorial masthead: issue line, hairline rules and the name set very large. Confident, magazine-like, typographic.",
+      "files": {
+        "dark": "brand/logos/svg/10-masthead-dark.svg",
+        "light": "brand/logos/svg/10-masthead-light.svg",
+        "gold": "brand/logos/svg/10-masthead-gold.svg"
+      }
+    },
+    {
+      "id": "11-monoline",
+      "number": "11",
+      "name": "The Monoline",
+      "slug": "monoline",
+      "description": "A single modern line closed with a gold full stop. Digital-first, calm, and legible at any size.",
+      "files": {
+        "dark": "brand/logos/svg/11-monoline-dark.svg",
+        "light": "brand/logos/svg/11-monoline-light.svg",
+        "gold": "brand/logos/svg/11-monoline-gold.svg"
+      }
+    },
+    {
+      "id": "12-braid",
+      "number": "12",
+      "name": "The Braid",
+      "slug": "braid",
+      "description": "Three strands woven into a column, one of them gold. The craft itself, made into a symbol.",
+      "files": {
+        "dark": "brand/logos/svg/12-braid-dark.svg",
+        "light": "brand/logos/svg/12-braid-light.svg",
+        "gold": "brand/logos/svg/12-braid-gold.svg"
+      }
     }
   ]
 }

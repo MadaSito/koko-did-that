@@ -195,6 +195,16 @@ class Canvas:
             )
         )
 
+    def stroke_path(self, d, box, stroke, width=1.0, opacity=1.0):
+        op = f' stroke-opacity="{opacity}"' if opacity != 1 else ""
+        self.items.append(
+            (
+                f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{width:.2f}" '
+                f'stroke-linecap="round" stroke-linejoin="round"{op}/>',
+                (box[0] - width, box[1] - width, box[2] + width, box[3] + width),
+            )
+        )
+
     # text ------------------------------------------------------------------
     def text(self, face: Face, text, x, y, size, fill, tracking=0.0, anchor="start", opacity=1.0):
         d, box, width = face.text_path(text, x, y, size, tracking, anchor)
@@ -447,6 +457,106 @@ def concept_nav(p):
     return c
 
 
+def concept_arch(p):
+    """A doorway arch — the house as a place you step into."""
+    c = Canvas(660, 780, pad=30)
+    serif = Face(SERIF, 500)
+    sans = Face(JOST, 400)
+
+    w, spring, base = 160, -104, 126
+    c.stroke_path(
+        f"M{-w},{base} L{-w},{spring} A{w},{w} 0 0 1 {w},{spring} L{w},{base}",
+        (-w, spring - w, w, base),
+        p["accent"],
+        3.0,
+    )
+    w2 = w - 16
+    c.stroke_path(
+        f"M{-w2},{base} L{-w2},{spring} A{w2},{w2} 0 0 1 {w2},{spring} L{w2},{base}",
+        (-w2, spring - w2, w2, base),
+        p["rule"],
+        1.0,
+    )
+    c.diamond(0, spring - w - 22, 7, p["accent"])
+    c.text(serif, "K", 0, 52, 132, p["ink"], anchor="middle")
+
+    c.text(serif, "KOKO DID THAT", 0, 216, 44, p["ink"], tracking=0.16, anchor="middle")
+    c.text(sans, "DUBAI  ·  HAIR ATELIER", 0, 266, 15, p["muted"], tracking=0.42, anchor="middle")
+    return c
+
+
+def concept_masthead(p):
+    """An editorial masthead: issue line, rules, and a very large name."""
+    c = Canvas(1100, 440, pad=30)
+    serif = Face(SERIF, 500)
+    sans = Face(JOST, 300)
+    sans4 = Face(JOST, 400)
+
+    c.text(sans4, "DUBAI  ·  HAIR ATELIER  ·  EST. MMXIX", 0, -152, 15, p["muted"], tracking=0.44, anchor="middle")
+    c.line(-420, -120, -18, -120, p["rule"], 1.0)
+    c.line(18, -120, 420, -120, p["rule"], 1.0)
+    c.diamond(0, -120, 6, p["accent"])
+
+    c.text(serif, "KOKO", 0, 62, 190, p["ink"], tracking=0.06, anchor="middle")
+    c.text(sans, "DID THAT", 0, 134, 40, p["ink"], tracking=0.62, anchor="middle")
+
+    rule_w = sans.measure("DID THAT", 40, 0.62) / 2
+    c.line(-rule_w, 178, rule_w, 178, p["rule"], 1.0)
+    c.diamond(0, 178, 3.5, p["accent"])
+    return c
+
+
+def concept_monoline(p):
+    """One modern line, one gold full stop."""
+    c = Canvas(1100, 260, pad=30)
+    sans = Face(JOST, 500)
+    sans3 = Face(JOST, 300)
+
+    size, tracking = 78, 0.02
+    text = "KOKO DID THAT"
+    w = sans.measure(text, size, tracking)
+    c.text(sans, text, 0, 0, size, p["ink"], tracking=tracking)
+    c.circle(w + 26, -6, 9, fill=p["accent"])
+    c.line(0, 34, w + 35, 34, p["rule"], 1.0)
+    c.text(sans3, "HAIR ATELIER  ·  DUBAI", 0, 74, 14, p["muted"], tracking=0.44)
+    return c
+
+
+def concept_braid(p):
+    """Three strands, one gold — the braid as a house mark."""
+    c = Canvas(980, 420, pad=30)
+    serif = Face(SERIF, 500)
+    italic = Face(SERIF_IT, 400)
+    sans = Face(JOST, 400)
+
+    top, bottom = -152, 152
+    amp, freq = 40, 2.0
+    for i, phase in enumerate((0.0, 2.094, 4.189)):
+        pts = []
+        steps = 64
+        for s in range(steps + 1):
+            t = s / steps
+            y = top + (bottom - top) * t
+            x = amp * math.sin(2 * math.pi * freq * t + phase)
+            pts.append((x, y))
+        d = "M" + " L".join(f"{x:.2f},{y:.2f}" for x, y in pts)
+        xs = [q[0] for q in pts]
+        c.stroke_path(
+            d,
+            (min(xs), top, max(xs), bottom),
+            p["accent"] if i == 1 else p["ink"],
+            10 if i == 1 else 7.5,
+            1.0 if i == 1 else 0.9,
+        )
+
+    c.line(172, -120, 172, 120, p["rule"], 1.0)
+    x = 216
+    c.text(serif, "KOKO", x, -18, 78, p["ink"], tracking=0.20)
+    c.text(italic, "DID THAT", x, 54, 78, p["ink"], tracking=0.12)
+    c.text(sans, "HAIR ATELIER  ·  DUBAI", x + 2, 110, 17, p["muted"], tracking=0.44)
+    return c
+
+
 CONCEPTS = [
     ("01", "statement", "The Statement", concept_statement,
      "Roman capitals answered by an italic signature. Confident, editorial, unmistakably a fashion house."),
@@ -460,6 +570,14 @@ CONCEPTS = [
      "Wide-tracked geometric capitals framed by art-deco rules. Cosmopolitan, hotel-lobby elegance."),
     ("06", "heirloom", "The Heirloom", concept_heirloom,
      "A diamond monogram beside a two-line wordmark. Jewellery-box formality with a modern cut."),
+    ("09", "arch", "The Arch", concept_arch,
+     "A doorway arch drawn in one gold line, with the initial held inside it. Architectural, welcoming, quietly Dubai."),
+    ("10", "masthead", "The Masthead", concept_masthead,
+     "An editorial masthead: issue line, hairline rules and the name set very large. Confident, magazine-like, typographic."),
+    ("11", "monoline", "The Monoline", concept_monoline,
+     "A single modern line closed with a gold full stop. Digital-first, calm, and legible at any size."),
+    ("12", "braid", "The Braid", concept_braid,
+     "Three strands woven into a column, one of them gold. The craft itself, made into a symbol."),
 ]
 
 
@@ -524,6 +642,7 @@ def main():
             fh.write(svg)
 
     with open(os.path.join(ROOT, "brand", "logos", "logo-manifest.json"), "w", encoding="utf-8") as fh:
+        manifest.sort(key=lambda e: e["number"])
         json.dump({"brand": "KOKO DID THAT", "concepts": manifest}, fh, indent=2)
     print(f"Wrote {len(manifest)} concepts to {OUT_DIR}")
 

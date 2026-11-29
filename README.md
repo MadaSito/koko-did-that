@@ -40,7 +40,24 @@ It is intentionally framework-free. The client is choosing a direction; the prod
   <strong>C · Cinema Noir</strong> — full-bleed, title-card, immersive
 </p>
 
-The review hub at `site/index.html` presents all three alongside the six identities, with live screenshots and rationale.
+The review hub at `site/index.html` presents all three alongside the ten identities, with live screenshots and rationale.
+
+---
+
+## The ten identities
+
+Ten concepts in two series, each drawn as vector outlines in obsidian, ivory and gold.
+
+<p align="center">
+  <img src="docs/preview/series-b.jpg" alt="Series B — The Arch, The Masthead, The Monoline, The Braid" width="88%">
+</p>
+
+<p align="center">
+  <strong>Series A</strong> — 01 Statement · 02 Maison · 03 Seal · 04 Question · 05 Deco · 06 Heirloom<br>
+  <strong>Series B</strong> — 09 Arch · 10 Masthead · 11 Monoline · 12 Braid
+</p>
+
+Series A answers "how should the name be set?"; Series B answers "what does the house look like when the name is not there?" The gallery at `site/logos.html` shows every mark in all three colourways.
 
 ---
 
