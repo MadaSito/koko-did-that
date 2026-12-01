@@ -2,7 +2,7 @@
 # KOKO DID THAT — production image
 # Zero runtime dependencies: Node's standard library serves the static site.
 
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 
 LABEL org.opencontainers.image.title="KOKO DID THAT" \
       org.opencontainers.image.description="Luxury hair atelier marketing site" \
