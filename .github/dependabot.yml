@@ -21,3 +21,7 @@ updates:
     commit-message:
       prefix: "chore(docker)"
     labels: [dependencies, docker]
+    ignore:
+      # Track Node LTS. Major bumps (25, 27, …) are evaluated deliberately.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
