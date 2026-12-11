@@ -1,0 +1,84 @@
+  <aside class="cookie-banner" id="cookie-banner" aria-labelledby="cookie-banner-title" hidden>
+    <div class="cookie-banner__inner">
+      <div class="cookie-banner__copy">
+        <p class="eyebrow">Privacy</p>
+        <h2 class="cookie-banner__title" id="cookie-banner-title">A note on cookies</h2>
+        <p class="cookie-banner__body">Strictly necessary storage runs this site. With your permission we also measure visits anonymously. Nothing optional loads until you choose.</p>
+        <p class="cookie-banner__meta"><a href="{{ROOT}}legal/cookies.html">Cookie policy</a> · <a href="{{ROOT}}legal/privacy.html#your-rights">Your rights</a></p>
+      </div>
+      <div class="cookie-banner__actions">
+        <button class="btn btn--gold" type="button" data-cookie-action="all">Accept all</button>
+        <button class="btn btn--outline" type="button" data-cookie-action="reject">Reject non-essential</button>
+        <button class="cookie-banner__more" type="button" data-cookie-open>Preferences</button>
+      </div>
+    </div>
+  </aside>
+
+  <dialog class="cookie glass" id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-intro">
+    <div class="cookie__inner">
+      <button class="cookie__close" type="button" data-cookie-close aria-label="Close privacy preferences">✕</button>
+      <p class="eyebrow">Privacy</p>
+      <h2 class="cookie__title" id="cookie-title">Your privacy choices</h2>
+      <p class="cookie__intro" id="cookie-intro">Choose what this site may store on your device. Strictly necessary storage keeps the site working and cannot be switched off. You can change this at any time from the footer.</p>
+
+      <div class="cookie__group">
+        <div class="cookie__row">
+          <div class="cookie__copy">
+            <h3 id="ck-necessary-title">Strictly necessary</h3>
+            <p id="ck-necessary-desc">Security, page delivery and remembering this choice. No tracking, no advertising.</p>
+          </div>
+          <span class="cookie__always">Always on</span>
+        </div>
+
+        <div class="cookie__row">
+          <div class="cookie__copy">
+            <h3 id="ck-preferences-title">Preferences</h3>
+            <p id="ck-preferences-desc">Remembers small choices such as reduced motion or a dismissed notice.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-cookie="preferences" aria-labelledby="ck-preferences-title" aria-describedby="ck-preferences-desc">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="switch__label">Allow</span>
+          </label>
+        </div>
+
+        <div class="cookie__row">
+          <div class="cookie__copy">
+            <h3 id="ck-analytics-title">Analytics</h3>
+            <p id="ck-analytics-desc">Anonymous page counts, measured by us, so we know which work resonates. No advertising profiles.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-cookie="analytics" aria-labelledby="ck-analytics-title" aria-describedby="ck-analytics-desc">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="switch__label">Allow</span>
+          </label>
+        </div>
+
+        <div class="cookie__row">
+          <div class="cookie__copy">
+            <h3 id="ck-marketing-title">Marketing</h3>
+            <p id="ck-marketing-desc">Measuring campaigns and, in future, loading social embeds. Off by default.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-cookie="marketing" aria-labelledby="ck-marketing-title" aria-describedby="ck-marketing-desc">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="switch__label">Allow</span>
+          </label>
+        </div>
+      </div>
+
+      <p class="cookie__gpc" data-gpc hidden>Your browser sent a Global Privacy Control signal. Analytics and marketing are switched off and cannot be enabled from this dialog.</p>
+      <p class="cookie__status" role="status" aria-live="polite" data-cookie-status></p>
+
+      <div class="cookie__actions">
+        <button class="btn btn--gold" type="button" data-cookie-action="all">Accept all</button>
+        <button class="btn btn--outline" type="button" data-cookie-action="reject">Reject non-essential</button>
+        <button class="btn btn--gold" type="button" data-cookie-action="save">Save preferences</button>
+      </div>
+      <p class="cookie__meta">Policy version <span data-cookie-version>1.0</span> · <a href="{{ROOT}}legal/cookies.html">Read the cookie policy</a></p>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p class="cookie-noscript">This site sets no optional cookies or trackers when JavaScript is disabled. The social journal is served by our own server and requires no cookies.</p>
+  </noscript>

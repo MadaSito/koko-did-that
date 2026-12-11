@@ -1,12 +1,129 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kokodidthat.com/</loc><lastmod>2026-11-28</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://kokodidthat.com/layout-a.html</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://kokodidthat.com/layout-b.html</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://kokodidthat.com/layout-c.html</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://kokodidthat.com/logos.html</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://kokodidthat.com/legal/privacy.html</loc><lastmod>2026-11-28</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://kokodidthat.com/legal/terms.html</loc><lastmod>2026-11-28</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://kokodidthat.com/legal/cookies.html</loc><lastmod>2026-11-28</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://kokodidthat.com/legal/accessibility.html</loc><lastmod>2026-11-28</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://kokodidthat.com/about.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/about.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/about.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/about.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/book.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/book.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/book.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/book.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/experiences.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/experiences.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/experiences.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/experiences.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/house.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/house.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/house.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/house.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/journal.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/journal.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/journal.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/journal.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/legal/accessibility.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/legal/accessibility.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/legal/accessibility.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/legal/accessibility.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/legal/cookies.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/legal/cookies.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/legal/cookies.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/legal/cookies.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/legal/privacy.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/legal/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/legal/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/legal/privacy.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/legal/terms.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/legal/terms.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/legal/terms.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/legal/terms.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/portal.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/portal.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/portal.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/portal.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/shop.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/shop.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/shop.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/shop.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/vision.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/vision.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/vision.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/vision.html" />
+  </url>
+  <url>
+    <loc>https://kokodidthat.com/work.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/work.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kokodidthat.com/work.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/work.html" />
+  </url>
 </urlset>

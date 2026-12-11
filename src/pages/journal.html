@@ -1,0 +1,88 @@
+---
+{
+  "title": "Journal — KOKO DID THAT",
+  "description": "Updates from the atelier: the latest Instagram, X and Facebook posts from KOKO DID THAT, gathered in one place.",
+  "canonical": "/journal.html",
+  "bodyClass": "page-journal",
+  "nav": "journal",
+  "crumb": "Journal",
+  "schemaType": "CollectionPage"
+}
+---
+    <section class="page-hero" aria-labelledby="page-title">
+      <div class="page-hero__media" aria-hidden="true">
+        <img src="assets/img/gallery-editorial-01-1800.webp" alt="" width="1800" height="2250" fetchpriority="high" decoding="async">
+      </div>
+      <div class="container page-hero__inner">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Journal</span></nav>
+        <p class="eyebrow">The journal</p>
+        <h1 id="page-title">Notes from <em>the chair</em>.</h1>
+        <p class="lede">New work, open dates and the occasional opinion about scalp oil. Everything we post on Instagram, X and Facebook, collected here — so you can keep up without keeping three apps open.</p>
+        <div class="page-hero__meta"><span>Instagram</span><span>X</span><span>Facebook</span></div>
+      </div>
+    </section>
+
+    <section class="section section--tight" aria-labelledby="feed-title">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">01 — Latest</p>
+            <h2 id="feed-title">Fresh from the <em>atelier</em>.</h2>
+          </div>
+          <p class="lede">Newest first. Posts open on the platform they came from.</p>
+        </div>
+
+        <div class="journal-toolbar">
+          <div class="filters" role="group" aria-label="Filter journal by platform">
+            <button class="filter" type="button" data-feed-filter="all" aria-pressed="true">All</button>
+            <button class="filter" type="button" data-feed-filter="instagram" aria-pressed="false">Instagram</button>
+            <button class="filter" type="button" data-feed-filter="x" aria-pressed="false">X</button>
+            <button class="filter" type="button" data-feed-filter="facebook" aria-pressed="false">Facebook</button>
+          </div>
+          <p class="feed-status" data-feed-status><span class="feed-status__dot" aria-hidden="true"></span><span data-feed-status-text>Connecting to the feed…</span></p>
+        </div>
+
+        <div class="journal-grid" data-social-feed data-limit="12" aria-live="polite" aria-busy="true">
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+          <div class="post glass feed-skeleton" aria-hidden="true"></div>
+        </div>
+
+        <noscript>
+          <div class="doc__note">
+            <p>The journal loads with JavaScript so that it can talk to our own server. You can also follow the atelier directly on <a href="https://www.instagram.com/kokodidthat" rel="noopener noreferrer">Instagram</a>, <a href="https://x.com/kokodidthat" rel="noopener noreferrer">X</a> and <a href="https://www.facebook.com/kokodidthat" rel="noopener noreferrer">Facebook</a>.</p>
+          </div>
+        </noscript>
+
+        <div class="follow-grid">
+          <div class="follow-card">
+            <strong>Instagram</strong>
+            <span>@kokodidthat — work in progress, client reveals and the occasional mirror selfie.</span>
+            <a href="https://www.instagram.com/kokodidthat" target="_blank" rel="me noopener noreferrer">Follow on Instagram</a>
+          </div>
+          <div class="follow-card">
+            <strong>X</strong>
+            <span>@kokodidthat — open dates, studio notes and the founder’s short opinions.</span>
+            <a href="https://x.com/kokodidthat" target="_blank" rel="me noopener noreferrer">Follow on X</a>
+          </div>
+          <div class="follow-card">
+            <strong>Facebook</strong>
+            <span>KOKO DID THAT — longer posts, events and reviews from the chair.</span>
+            <a href="https://www.facebook.com/kokodidthat" target="_blank" rel="me noopener noreferrer">Follow on Facebook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="feed-how-title">
+      <div class="container container--narrow">
+        <p class="eyebrow">02 — How this works</p>
+        <h2 id="feed-how-title" class="mb-6">No trackers, no embeds.</h2>
+        <p>Most websites load Instagram’s or X’s code directly, which sets their cookies on your device before you have agreed to anything. We do the opposite: our server fetches the public posts, caches them for a few minutes and serves the text and images from our own domain. No third-party script runs on this page, and no social cookie is set.</p>
+        <p>When the atelier’s API keys are configured, the feed is live. In this demonstration build it falls back to a curated set of sample posts, clearly labelled, so the layout can be reviewed without pretending to be connected.</p>
+        <p class="form__note">Images remain the property of their respective owners. Posts link back to the original.</p>
+      </div>
+    </section>

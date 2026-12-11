@@ -1,0 +1,59 @@
+---
+{
+  "title": "Client Portal — KOKO DID THAT",
+  "description": "The KOKO DID THAT client portal: appointments, aftercare notes and private booking, protected by local authentication with multi-factor security.",
+  "canonical": "/portal.html",
+  "bodyClass": "page-portal",
+  "nav": "portal",
+  "crumb": "Client portal"
+}
+---
+    <section class="portal-wrap" aria-labelledby="page-title">
+      <div class="container portal-grid">
+        <div class="portal-card glass">
+          <p class="eyebrow">Client portal</p>
+          <h1 id="page-title">Your chair, <em>remembered</em>.</h1>
+          <p class="lede">Appointment history, aftercare notes, private rebooking and your preferred stylist — in one place. The portal opens with the production launch.</p>
+
+          <form class="form" data-subscribe novalidate>
+            <input type="hidden" name="list" value="portal">
+            <div class="field">
+              <label class="field__label" for="portal-email">Email address</label>
+              <input class="input" type="email" id="portal-email" name="email" autocomplete="email" required aria-describedby="portal-hint portal-error">
+              <span class="field__hint" id="portal-hint">We will email you once, when your account can be created.</span>
+              <span class="field__error" id="portal-error" data-error-for="email"></span>
+            </div>
+            <div class="field field--check">
+              <label class="check">
+                <input type="checkbox" name="consent" required>
+                <span>I agree to be contacted about the portal and have read the <a href="legal/privacy.html">privacy policy</a>.</span>
+              </label>
+              <span class="field__error" data-error-for="consent"></span>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label for="portal-company">Company</label>
+              <input type="text" id="portal-company" name="company" tabindex="-1" autocomplete="off">
+            </div>
+            <button class="btn btn--gold btn--block" type="submit">Request early access <span class="btn__arrow" aria-hidden="true">→</span></button>
+            <p class="form__status" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="portal-note">
+            <p><strong>Security, by design.</strong> The portal will use local authentication with mandatory multi-factor authentication, and will support Microsoft Entra ID, OpenID Connect and Google sign-in when the atelier enables them. Passwords are salted and hashed; sessions are short-lived and device-aware; every sign-in is logged.</p>
+            <p>Need something now? <a href="book.html">Request an appointment</a> or <a href="https://wa.me/971501234567" target="_blank" rel="noopener noreferrer">message the atelier</a>.</p>
+          </div>
+        </div>
+
+        <div class="portal-visual" role="region" aria-label="What the client portal will include">
+          <img src="assets/img/atelier-interior-1200.webp" alt="The private atelier lounge with a styling chair, brass mirror and warm afternoon light." width="1200" height="800" loading="lazy" decoding="async">
+          <div class="portal-features glass glass--strong">
+            <p class="eyebrow">Inside the portal</p>
+            <ul>
+              <li><span>01</span><div><strong>Every appointment</strong><p>Services, formulas and stylist notes in one timeline.</p></div></li>
+              <li><span>02</span><div><strong>Aftercare, saved</strong><p>The notes we write for you, always to hand.</p></div></li>
+              <li><span>03</span><div><strong>Private rebooking</strong><p>Reserve your chair before the diary opens to the public.</p></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>

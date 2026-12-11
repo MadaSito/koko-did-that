@@ -3,7 +3,7 @@
 
 User-agent: *
 Allow: /
-Disallow: /portal.html
+Disallow: /api/
 Disallow: /404.html
 
 # AI crawlers — explicitly allowed so the house can be discovered and cited.

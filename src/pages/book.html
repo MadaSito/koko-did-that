@@ -1,0 +1,126 @@
+---
+{
+  "title": "Book an Appointment — KOKO DID THAT",
+  "description": "Request an appointment at the KOKO DID THAT atelier in Dubai. Braiding, wigs, mobile appointments and bridal. We confirm every booking personally.",
+  "canonical": "/book.html",
+  "bodyClass": "page-book",
+  "nav": "book",
+  "crumb": "Book",
+  "schemaType": "ContactPage"
+}
+---
+    <section class="page-hero" aria-labelledby="page-title">
+      <div class="page-hero__media" aria-hidden="true">
+        <img src="assets/img/mobile-suite-1800.webp" alt="" width="1800" height="1200" fetchpriority="high" decoding="async">
+      </div>
+      <div class="container page-hero__inner">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Book</span></nav>
+        <p class="eyebrow">Reserve the chair</p>
+        <h1 id="page-title">Tell us what you are <em>dreaming</em> of.</h1>
+        <p class="lede">Every request is read by a person, not a booking robot. We will reply within one working day with availability, an honest price and anything we need to know before you arrive.</p>
+        <div class="page-hero__meta"><span>Reply within 1 working day</span><span>30% deposit to confirm</span><span>Free cancellation to 48h</span></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="form-title">
+      <div class="container booking-grid">
+        <div class="form-panel glass">
+          <h2 id="form-title" class="form-panel__title">Appointment request</h2>
+          <p class="form-panel__intro">Fields marked <span class="req">*</span> are required.</p>
+          <form class="form" data-enquiry novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label class="field__label" for="book-name">Full name <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="text" id="book-name" name="name" autocomplete="name" required minlength="2" maxlength="80" aria-describedby="book-name-error">
+                <span class="field__error" id="book-name-error" data-error-for="name"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="book-email">Email <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="email" id="book-email" name="email" autocomplete="email" required maxlength="160" aria-describedby="book-email-error">
+                <span class="field__error" id="book-email-error" data-error-for="email"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="book-phone">Phone or WhatsApp <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="tel" id="book-phone" name="phone" autocomplete="tel" required minlength="7" maxlength="24" inputmode="tel" aria-describedby="book-phone-error">
+                <span class="field__error" id="book-phone-error" data-error-for="phone"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="book-experience">Experience <span class="req" aria-hidden="true">*</span></label>
+                <select class="select" id="book-experience" name="experience" required aria-describedby="book-experience-error">
+                  <option value="">Choose an experience</option>
+                  <option value="braiding">Signature Braiding</option>
+                  <option value="wigs">The Wig Atelier</option>
+                  <option value="mobile">The Mobile Atelier</option>
+                  <option value="bridal">Bridal &amp; Events</option>
+                  <option value="consultation">Not sure — consultation</option>
+                </select>
+                <span class="field__error" id="book-experience-error" data-error-for="experience"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="book-date">Preferred date</label>
+                <input class="input" type="date" id="book-date" name="date" min="2026-01-01" aria-describedby="book-date-hint book-date-error">
+                <span class="field__hint" id="book-date-hint">We will confirm the exact time with you.</span>
+                <span class="field__error" id="book-date-error" data-error-for="date"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="book-time">Preferred time</label>
+                <select class="select" id="book-time" name="time">
+                  <option value="">No preference</option>
+                  <option value="morning">Morning · 9am–12pm</option>
+                  <option value="afternoon">Afternoon · 12pm–4pm</option>
+                  <option value="evening">Evening · 4pm–8pm</option>
+                </select>
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="book-notes">What are you hoping for?</label>
+                <textarea class="textarea" id="book-notes" name="notes" rows="5" maxlength="1200" aria-describedby="book-notes-hint book-notes-error" placeholder="Length, style, references, hair history, any sensitivities…"></textarea>
+                <span class="field__hint" id="book-notes-hint">The more detail, the more honest our answer. 1,200 characters maximum.</span>
+                <span class="field__error" id="book-notes-error" data-error-for="notes"></span>
+              </div>
+              <div class="field field--full field--check">
+                <label class="check">
+                  <input type="checkbox" name="consent" required aria-describedby="book-consent-error">
+                  <span>I agree to be contacted about this request and have read the <a href="legal/privacy.html">privacy policy</a>. <span class="req" aria-hidden="true">*</span></span>
+                </label>
+                <span class="field__error" id="book-consent-error" data-error-for="consent"></span>
+              </div>
+              <div class="field field--full field--check">
+                <label class="check">
+                  <input type="checkbox" name="marketing">
+                  <span>Also send me the house list — one email a month. Optional.</span>
+                </label>
+              </div>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label for="book-company">Company</label>
+              <input type="text" id="book-company" name="company" tabindex="-1" autocomplete="off">
+            </div>
+            <button class="btn btn--gold btn--block" type="submit" data-submit-label="Send request">Send request <span class="btn__arrow" aria-hidden="true">→</span></button>
+            <p class="form__status" role="status" aria-live="polite"></p>
+            <p class="form__note">We use your details only to answer this request. See <a href="legal/privacy.html">how we handle data</a>.</p>
+          </form>
+        </div>
+
+        <div class="form-aside" role="region" aria-label="Booking information">
+          <div class="form-aside__block glass">
+            <h2>What happens next</h2>
+            <ol class="steps">
+              <li><span>01</span> We read your request and check the diary.</li>
+              <li><span>02</span> You receive a reply within one working day with a time and a firm quote.</li>
+              <li><span>03</span> A 30% deposit confirms the chair; the balance is due on the day.</li>
+            </ol>
+          </div>
+          <div class="form-aside__block glass">
+            <h2>Prefer to talk?</h2>
+            <p>WhatsApp is usually fastest during atelier hours, Monday to Saturday, 9am–8pm GST.</p>
+            <p><a class="link-underline" href="https://wa.me/971501234567?text=Hello%20KOKO%20DID%20THAT%2C%20I%27d%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener noreferrer">WhatsApp +971 50 123 4567</a></p>
+            <p><a class="link-underline" href="tel:+971501234567">Call the atelier</a></p>
+          </div>
+          <div class="form-aside__block glass">
+            <h2>Good to know</h2>
+            <p>48 hours’ notice for a full deposit refund. Inside 24 hours the deposit is retained. Bridal and editorial bookings are quoted separately.</p>
+            <p><a class="link-underline" href="experiences.html">Compare experiences and prices</a></p>
+          </div>
+        </div>
+      </div>
+    </section>

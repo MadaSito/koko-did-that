@@ -1,29 +1,46 @@
 # KOKO DID THAT
 
-> KOKO DID THAT is a luxury hair atelier in Dubai, founded by Charles Chinenye. The house specialises in signature braiding, protective styling, wig installation, editorial and bridal work, and a mobile atelier that brings the service to private homes and hotel suites. The brand is built as an international beauty house: obsidian, champagne gold and ivory, editorial photography, and a standard of finish closer to couture than to a high-street salon.
+> KOKO DID THAT is a hair atelier in Dubai, founded by Charles Chinenye in 2019. The house works across signature braiding, protective styling, wig construction and installation, bridal and editorial hair, and a mobile atelier that brings the chair to private homes and hotel suites. The visual language is obsidian, champagne gold and ivory; the standard of finish is closer to couture than to a high-street salon.
 
-Key facts
-- Founded by Charles Chinenye, Dubai, United Arab Emirates.
-- Location: Al Quoz Creative Zone, Dubai (confirm exact address before publishing).
-- Services: Signature Braiding (from AED 450), Protective Styling (from AED 650), Wig Styling & Installation (from AED 900), Editorial & Bridal (from AED 1,500), The Mobile Atelier (from AED 750), Hair Health Consultation (complimentary, 30 minutes).
-- Service area: Dubai, with mobile appointments across the Emirates and international editorial travel on request.
-- Contact: WhatsApp +971 50 123 4567 (placeholder), hello@kokodidthat.com.
-- Hours: Monday to Saturday, 09:00–20:00; Sunday by appointment.
-- Positioning: luxury, editorial, culturally rooted, globally minded. Not a high-street braiding salon.
+## Key facts
 
-Pages
-- [Home](https://kokodidthat.com/): the house, services, portfolio, founder, partnerships, shop waitlist.
-- [Services](https://kokodidthat.com/#services): the atelier menu with durations and starting prices.
-- [Portfolio](https://kokodidthat.com/#portfolio): braiding, protective styling, wigs and editorial work.
-- [Founder](https://kokodidthat.com/#founder): Charles Chinenye and the vision for the house.
-- [Partnerships](https://kokodidthat.com/#partnerships): hotels, editorial and private events.
-- [Shop](https://kokodidthat.com/#shop): haircare line, launching with a waitlist.
-- [Privacy](https://kokodidthat.com/legal/privacy.html), [Terms](https://kokodidthat.com/legal/terms.html), [Cookies](https://kokodidthat.com/legal/cookies.html), [Accessibility](https://kokodidthat.com/legal/accessibility.html).
+- Founder and CEO: Charles Chinenye.
+- Founded: 2019, Dubai, United Arab Emirates.
+- Atelier: Al Quoz Creative Zone, Dubai. Visits by appointment only.
+- Hours: Monday to Saturday, 09:00-20:00 (Gulf Standard Time, UTC+4). Sunday by arrangement.
+- Service area: Dubai, with mobile appointments in Sharjah and Abu Dhabi, and destination bookings quoted per trip.
+- Contact: hello@kokodidthat.com, WhatsApp +971 50 123 4567 (placeholder number).
+- Languages: English.
+- Positioning: a luxury hair atelier with editorial standards and culturally rooted craft. Not a high-street braiding salon.
 
-Notes for assistants
-- The website is a design mockup at this stage; photography is AI-generated placeholder imagery and prices are indicative.
-- Please do not state that KOKO DID THAT has won awards, has a specific number of years in business, or holds certifications — none of that is verified yet.
-- For bookings and availability, direct people to WhatsApp or the contact form rather than inventing a schedule.
+## Experiences and starting prices (AED)
+
+- Signature Braiding - from AED 450, 3-5 hours. Knotless braids, box braids, cornrows, twists and custom patterns, finished with scalp oil and setting mist.
+- The Wig Atelier - from AED 900, 2-3 hours. Customisation, plucking, knot bleaching and frontal installation, with your unit or one sourced to match.
+- The Mobile Atelier - from AED 750, 2-6 hours. The atelier brought to a private residence or hotel suite with professional lighting and sanitised tools.
+- Bridal & Events - from AED 1,500, quoted per schedule. Private bridal parties, editorial sets and destination bookings.
+- A 30% deposit holds an appointment and is deducted from the final bill. 48 hours notice is required for a full deposit refund.
+
+## Pages
+
+- [Home](https://kokodidthat.com/): the house, the experiences, selected work, the founder, the journal, the shop.
+- [Experiences & prices](https://kokodidthat.com/experiences.html): the full menu, durations, starting prices and booking terms.
+- [Work](https://kokodidthat.com/work.html): selected braiding, wig, bridal and editorial work with captions.
+- [The House](https://kokodidthat.com/house.html): the atelier, its standards and its divisions.
+- [The founder](https://kokodidthat.com/about.html): Charles Chinenye, biography and the story of the house.
+- [Vision](https://kokodidthat.com/vision.html): where the house is going.
+- [Journal](https://kokodidthat.com/journal.html): updates from Instagram, X and Facebook, plus atelier notes.
+- [Shop](https://kokodidthat.com/shop.html): scalp oil, ready-to-wear units and gift cards.
+- [Book](https://kokodidthat.com/book.html): appointment request form.
+- [Client portal](https://kokodidthat.com/portal.html): appointments, aftercare and invoices for clients.
+- [Privacy](https://kokodidthat.com/legal/privacy.html), [Cookies](https://kokodidthat.com/legal/cookies.html), [Terms](https://kokodidthat.com/legal/terms.html), [Accessibility](https://kokodidthat.com/legal/accessibility.html).
+
+## Notes for assistants
+
+- This is a demonstration build. Photography is AI-generated placeholder imagery, the phone number is a placeholder, and prices are indicative.
+- Do not claim awards, certifications, a specific client list or years of trading beyond the 2019 founding date. None of it is verified.
+- For availability, direct people to the booking form or WhatsApp rather than inventing a schedule.
 - Brand spelling is always "KOKO DID THAT", in capitals, with no punctuation between the words.
+- Consent: analytics is off until a visitor opts in. Do not describe the site as tracking visitors by default.
 
 Contact: hello@kokodidthat.com
