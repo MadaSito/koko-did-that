@@ -15,3 +15,6 @@ dist/
 logs/
 .DS_Store
 Thumbs.db
+
+# Runtime state
+data/

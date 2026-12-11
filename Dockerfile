@@ -1,7 +1,17 @@
 # syntax=docker/dockerfile:1
 # KOKO DID THAT — production image
-# Zero runtime dependencies: Node's standard library serves the static site.
+# Zero runtime dependencies: Node's standard library serves the site.
 
+# --- Build stage: compose pages from src/ into site/ -------------------------
+FROM node:22-alpine AS build
+
+WORKDIR /app
+COPY scripts ./scripts
+COPY src ./src
+COPY site ./site
+RUN node scripts/build-pages.js
+
+# --- Runtime -----------------------------------------------------------------
 FROM node:22-alpine AS runtime
 
 LABEL org.opencontainers.image.title="KOKO DID THAT" \
@@ -13,14 +23,21 @@ ENV NODE_ENV=production \
     PORT=8080 \
     HOST=0.0.0.0 \
     SITE_ROOT=/app/site \
-    LOG_DIR=""
+    LOG_DIR=/var/log/koko-did-that \
+    DATA_DIR=/var/lib/koko-did-that \
+    LOG_LEVEL=info
 
 WORKDIR /app
 
 # Only what the server needs. No dev dependencies, no tooling, no secrets.
-COPY --chown=node:node package.json ./
-COPY --chown=node:node server.js ./
-COPY --chown=node:node site ./site
+COPY --chown=node:node package.json server.js ./
+COPY --chown=node:node lib ./lib
+COPY --chown=node:node content ./content
+COPY --from=build --chown=node:node /app/site ./site
+
+# Writable state lives on volumes; the image itself stays immutable.
+RUN mkdir -p "$LOG_DIR" "$DATA_DIR" && chown -R node:node "$LOG_DIR" "$DATA_DIR"
+VOLUME ["/var/log/koko-did-that", "/var/lib/koko-did-that"]
 
 USER node
 

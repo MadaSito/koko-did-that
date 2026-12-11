@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build pages
+        run: npm run build
       - name: Run quality gates
         run: npm test
 
@@ -45,6 +47,8 @@ jobs:
         run: |
           docker run -d --name koko -p 8080:8080 \
             --read-only --tmpfs /tmp \
+            --tmpfs /var/log/koko-did-that \
+            --tmpfs /var/lib/koko-did-that \
             --security-opt no-new-privileges:true \
             koko-did-that:ci
       - name: Wait for health endpoint

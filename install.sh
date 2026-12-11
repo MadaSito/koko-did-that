@@ -24,6 +24,7 @@ APP_USER="koko"
 APP_DIR="/opt/koko-did-that"
 CONFIG_DIR="/etc/koko-did-that"
 LOG_DIR="/var/log/koko-did-that"
+DATA_DIR="/var/lib/koko-did-that"
 DEFAULT_PORT=8080
 REPO_URL="${KOKO_REPO_URL:-https://github.com/MadaSito/koko-did-that.git}"
 
@@ -210,6 +211,12 @@ deploy_docker() {
   cd "$SOURCE_DIR"
   [ -f .env ] || cp .env.example .env
   sed -i "s|^PORT=.*|PORT=$PORT|" .env
+  if grep -q '^IP_HASH_SALT=$' .env; then
+    sed -i "s|^IP_HASH_SALT=.*|IP_HASH_SALT=$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')|" .env
+  fi
+  if [ -n "$DOMAIN" ] && grep -q '^ALLOWED_ORIGIN=$' .env; then
+    sed -i "s|^ALLOWED_ORIGIN=.*|ALLOWED_ORIGIN=https://$DOMAIN|" .env
+  fi
   docker compose up -d --build
   say "  Container started."
 
@@ -231,22 +238,33 @@ deploy_vps() {
   id -u "$APP_USER" >/dev/null 2>&1 || \
     useradd --system --home-dir "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
   install -d -m 0755 "$APP_DIR"
-  install -d -m 0750 -o "$APP_USER" -g "$APP_USER" "$CONFIG_DIR" "$LOG_DIR"
+  install -d -m 0750 -o "$APP_USER" -g "$APP_USER" "$CONFIG_DIR" "$LOG_DIR" "$DATA_DIR"
 
-  rm -rf "$APP_DIR/site"
+  rm -rf "$APP_DIR/site" "$APP_DIR/lib" "$APP_DIR/content"
   cp -R "$SOURCE_DIR/site" "$APP_DIR/site"
+  cp -R "$SOURCE_DIR/lib" "$APP_DIR/lib"
+  cp -R "$SOURCE_DIR/content" "$APP_DIR/content"
   cp "$SOURCE_DIR/server.js" "$SOURCE_DIR/package.json" "$APP_DIR/"
   chown -R root:root "$APP_DIR"
   chmod -R a+rX "$APP_DIR"
 
-  [ -f "$CONFIG_DIR/koko.env" ] || cat > "$CONFIG_DIR/koko.env" <<EOF
+  if [ ! -f "$CONFIG_DIR/koko.env" ]; then
+    local salt
+    salt="$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    cat > "$CONFIG_DIR/koko.env" <<EOF
 NODE_ENV=production
 PORT=$PORT
 HOST=127.0.0.1
 SITE_ROOT=$APP_DIR/site
 LOG_DIR=$LOG_DIR
+DATA_DIR=$DATA_DIR
+LOG_LEVEL=info
+TRUST_PROXY=1
 RATE_LIMIT=300
+IP_HASH_SALT=$salt
+ALLOWED_ORIGIN=$([ -n "$DOMAIN" ] && echo "https://$DOMAIN" || echo "")
 EOF
+  fi
   chown root:"$APP_USER" "$CONFIG_DIR/koko.env"
   chmod 0640 "$CONFIG_DIR/koko.env"
 

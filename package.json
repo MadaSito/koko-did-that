@@ -1,16 +1,20 @@
 {
   "name": "koko-did-that",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "KOKO DID THAT — luxury hair atelier marketing site, identity system and design review.",
+  "description": "KOKO DID THAT — luxury hair atelier marketing site, identity system and production build.",
   "license": "UNLICENSED",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "build": "node scripts/build-pages.js",
     "start": "node server.js",
     "dev": "PORT=8080 node server.js",
     "check:links": "node scripts/check-links.js",
     "check:a11y": "node scripts/check-a11y.js",
     "check:contrast": "node scripts/check-contrast.js",
-    "test": "npm run check:links && npm run check:contrast && npm run check:a11y"
+    "test": "npm run check:links && npm run check:contrast && npm run check:a11y",
+    "verify": "npm run build && npm test"
   }
 }

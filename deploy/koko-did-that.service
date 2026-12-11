@@ -14,6 +14,9 @@ Environment=NODE_ENV=production
 Environment=PORT=8080
 Environment=HOST=127.0.0.1
 Environment=SITE_ROOT=/opt/koko-did-that/site
+Environment=LOG_DIR=/var/log/koko-did-that
+Environment=DATA_DIR=/var/lib/koko-did-that
+Environment=LOG_LEVEL=info
 EnvironmentFile=-/etc/koko-did-that/koko.env
 
 ExecStart=/usr/bin/node /opt/koko-did-that/server.js
@@ -51,7 +54,7 @@ AmbientCapabilities=
 
 # Read-only application tree; only logs (if enabled) are writable.
 ReadOnlyPaths=/opt/koko-did-that
-ReadWritePaths=/var/log/koko-did-that
+ReadWritePaths=/var/log/koko-did-that /var/lib/koko-did-that
 
 StandardOutput=journal
 StandardError=journal

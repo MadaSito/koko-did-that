@@ -1,5 +1,6 @@
 # KOKO DID THAT — production compose stack
-# Usage: docker compose up -d --build
+# Usage: cp .env.example .env && docker compose up -d --build
+
 services:
   web:
     build:
@@ -14,9 +15,31 @@ services:
       NODE_ENV: production
       PORT: "8080"
       HOST: 0.0.0.0
+      SITE_ROOT: /app/site
+      LOG_DIR: /var/log/koko-did-that
+      DATA_DIR: /var/lib/koko-did-that
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
       TRUST_PROXY: "1"
       ENABLE_HSTS: "${ENABLE_HSTS:-0}"
       RATE_LIMIT: "${RATE_LIMIT:-300}"
+      ALLOWED_ORIGIN: "${ALLOWED_ORIGIN:-}"
+      IP_HASH_SALT: "${IP_HASH_SALT:-}"
+      SYSLOG_HOST: "${SYSLOG_HOST:-}"
+      SYSLOG_PORT: "${SYSLOG_PORT:-514}"
+      SYSLOG_PROTO: "${SYSLOG_PROTO:-udp}"
+      SYSLOG_FACILITY: "${SYSLOG_FACILITY:-local0}"
+      SYSLOG_TLS_REJECT: "${SYSLOG_TLS_REJECT:-1}"
+      SOCIAL_CACHE_SECONDS: "${SOCIAL_CACHE_SECONDS:-600}"
+      X_BEARER_TOKEN: "${X_BEARER_TOKEN:-}"
+      X_USER_ID: "${X_USER_ID:-}"
+      FB_PAGE_ID: "${FB_PAGE_ID:-}"
+      FB_PAGE_TOKEN: "${FB_PAGE_TOKEN:-}"
+      META_ACCESS_TOKEN: "${META_ACCESS_TOKEN:-}"
+      IG_USER_ID: "${IG_USER_ID:-}"
+      IG_ACCESS_TOKEN: "${IG_ACCESS_TOKEN:-}"
+    volumes:
+      - koko-logs:/var/log/koko-did-that
+      - koko-data:/var/lib/koko-did-that
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -35,3 +58,7 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+
+volumes:
+  koko-logs:
+  koko-data:

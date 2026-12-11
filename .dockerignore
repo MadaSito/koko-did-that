@@ -4,9 +4,8 @@ node_modules
 npm-debug.log*
 brand
 docs
-scripts
-deploy
 tests
+deploy
 *.md
 .env
 .env.*
