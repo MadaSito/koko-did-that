@@ -112,3 +112,14 @@ The project rules applied without change: self-hosted, no Manus dependency, loca
 - `analytics.js` assumes `window.KDT.consent.get()` exists; keep `consent.js` first in `scripts.html`.
 - The CSP in `server.js` is the source of truth. Adding a vendor means adding its origins there **and** validating its identifier, not loosening `script-src` globally.
 - Re-run `python3 /tmp/axe_themes.py` (or the documented equivalent) after any theme change; the suite covers both palettes and both breakpoints.
+
+---
+
+## 9. Commits
+
+| Commit | Contents |
+| --- | --- |
+| `a522f5d` | `feat(site): add appearance modes and consent-gated analytics` — tokens, `theme.css`, theme scripts, header control, `/api/config`, CSP, analytics loader, policies, deployment env |
+| `06c2014` | `docs: record v1.1 themes, analytics and session 004` — README, changelog, context, architecture, ADRs, previews, version 1.1.0 |
+
+CI run [48767672120](https://github.com/MadaSito/koko-did-that/actions/runs/48767672120) passed: ShellCheck, build, link/contrast/a11y gates and the container smoke test.
