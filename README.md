@@ -25,6 +25,10 @@ purposeful motion.
   <img src="docs/preview/prod-journal.jpg" alt="Journal page — updates from Instagram, X and Facebook" width="49%">
   <img src="docs/preview/prod-home-mobile.jpg" alt="Home page on a mobile device" width="24%">
 </p>
+<p align="center">
+  <img src="docs/preview/prod-home-light.jpg" alt="Home page in light appearance with the dark cinematic hero retained" width="49%">
+  <img src="docs/preview/prod-theme-panel.jpg" alt="Appearance control offering system, light and dark modes" width="49%">
+</p>
 
 **Live demo:** [8080-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer](https://8080-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer)
 
@@ -32,7 +36,7 @@ purposeful motion.
 | --- | --- |
 | **Client** | KOKO DID THAT, Dubai |
 | **Founder & CEO** | Charles Chinenye |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Stack** | HTML · CSS · vanilla ES2019 · Node 22 (standard library only) |
 | **Runtime dependencies** | None |
 | **Pages** | 15 production pages + design review archive |
@@ -82,6 +86,7 @@ npm run verify     # build + link, contrast and accessibility checks
 
 - Responsive from 320 px to ultrawide; no page-level horizontal scroll.
 - Glass header, page-veil transitions, staggered reveals, image lightbox, filterable gallery, marquee, mobile dock.
+- **Light, dark and system appearance** with a header control, instant switching, no flash on load and a saved per-device choice.
 - Self-hosted WOFF2 subsets (Cormorant Garamond, Jost, Plus Jakarta Sans) — no third-party font requests.
 - Responsive WebP/JPEG imagery at four widths; hero image preloaded with `fetchpriority="high"`.
 - Motion respects `prefers-reduced-motion`; every interaction is keyboard operable.
@@ -97,25 +102,26 @@ npm run verify     # build + link, contrast and accessibility checks
 - **Global Privacy Control** and `DoNotTrack` are honoured as opt-outs.
 - No data sold or shared for cross-context behavioural advertising; the privacy notice says so explicitly.
 - Server-side consent records store an **HMAC-hashed IP**, categories, version, timestamp and GPC flag — never a raw IP.
-- Cookie policy inventories every storage key (`kdt.consent.v1`, `kdt_aid`) with purpose, type and lifetime.
+- Cookie policy inventories every storage key (`kdt.consent.v1`, `kdt.theme.v1`, `kdt_aid`, Clarity `_clck`/`_clsk`/`CLID`/`MUID`, PostHog `ph_*_posthog`) with purpose, type and lifetime.
+- **Microsoft Clarity and PostHog are optional and consent-gated**: configured through environment variables, served from `/api/config`, loaded only after analytics opt-in, masked at the input level and switched off on withdrawal.
 - Privacy notice covers lawful bases, retention, international transfers, and data-subject rights with a contact route.
 
 ### Accessibility — WCAG 2.2 AA / ADA
 
 | Check | Result |
 | --- | --- |
-| axe-core 4.10.2, 15 pages × 1440 px and 390 px | **0 violations** |
+| axe-core 4.10.2, 15 pages × 2 themes × 1440 px and 390 px | **0 violations** (60 page scans) |
 | Consent dialog, mobile menu, lightbox states | **0 violations** |
-| Contrast token pairs | 15/15 pass, all ≥ 4.5:1 |
+| Contrast token pairs, dark and light | 15/15 pass, all ≥ 4.5:1 |
 | Static a11y scan (alt text, labels, ids, headings, inline styles) | 20 pages, no blocking issues |
 | Reflow at 320 px, zoom 200%, reduced motion | Pass |
-| Horizontal overflow at 390/768/1024/1440 | None |
+| Horizontal overflow at 320/360/390/768/1024/1440 | None |
 
 Semantic landmarks, skip link, one `h1` per page, visible focus, 44×44 px targets, native `<dialog>` with focus management, descriptive alt text and a published conformance statement.
 
 ### Security — OWASP Top 10
 
-- Strict CSP with a per-response nonce, **no inline scripts or styles**; `frame-ancestors 'none'`.
+- Strict CSP with a per-response nonce, **no inline scripts or styles**; `frame-ancestors 'none'`. Vendor origins are added only when Clarity or PostHog is configured, and neither loads before consent.
 - `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, HSTS when TLS is enabled.
 - Path traversal rejection, method allow-list, 16 KB body limit, origin checks, per-IP rate limits, request ids.
 - Zero runtime dependencies — no third-party supply chain to patch.
@@ -143,6 +149,28 @@ SYSLOG_TLS_REJECT=1
 Splunk, Microsoft Sentinel, QRadar, Wazuh, Graylog and rsyslog parse the
 structured data without custom regexes. The audit log centre with filtering,
 export and retention is the next phase and will sit behind authentication.
+
+---
+
+## Analytics — Clarity and PostHog
+
+Both vendors are optional and **off by default**. Set the public identifiers in
+the environment and restart:
+
+```ini
+CLARITY_PROJECT_ID=your-clarity-project-id
+POSTHOG_KEY=phc_your_public_project_key
+POSTHOG_HOST=https://us.i.posthog.com   # or https://eu.i.posthog.com
+```
+
+`GET /api/config` returns the enabled identifiers. `analytics.js` waits for the
+visitor's analytics consent, then loads Clarity and PostHog; withdrawal calls
+Clarity's consent API and PostHog's opt-out and reset. Form inputs are masked,
+PostHog creates person profiles only for identified users, and the CSP opens
+only the configured vendor origins. Set the Clarity project masking mode to
+**Strict** and disable IP capture in the PostHog project before launch; the
+browser cannot hide the source address of its own requests. Remove the values
+to disable both without a code change.
 
 ---
 
@@ -197,13 +225,13 @@ npm test
 | Command | What it proves |
 | --- | --- |
 | `npm run build` | 15 pages + sitemap generate cleanly |
-| `npm run check:links` | Every internal link and anchor resolves (20 pages, 1,138 references) |
+| `npm run check:links` | Every internal link and anchor resolves (20 pages, 1,213 references) |
 | `npm run check:contrast` | 15 token pairs meet WCAG AA |
 | `npm run check:a11y` | Alt text, labels, heading order, duplicate ids, no inline styles |
 
 CI runs the same checks on every push, plus ShellCheck, a container build and
-smoke test, and dependency review. axe-core is run manually at both breakpoints
-and stays at zero violations.
+smoke test, and dependency review. axe-core is run manually across both themes
+at desktop and mobile widths and stays at zero violations.
 
 ---
 
@@ -215,8 +243,8 @@ src/
   pages/               page bodies with JSON front matter
 scripts/               build, link, contrast and accessibility checks
 site/                  generated, deployable site
-  assets/css           tokens, base, components, production styles
-  assets/js            consent.js, site.js
+  assets/css           tokens, base, components, production styles, theme layer
+  assets/js            consent.js, theme.js, analytics.js, site.js
   assets/img           responsive imagery, brand marks, social card
   assets/fonts         self-hosted WOFF2
   review/              design review archive (noindex)
@@ -254,7 +282,9 @@ Dockerfile · docker-compose.yml · .env.example
 | Item | State |
 | --- | --- |
 | Production site, 15 pages | Complete |
+| Light, dark and system appearance | Complete |
 | Consent, privacy, cookies, terms, accessibility | Complete — pending legal review |
+| Microsoft Clarity and PostHog integration | Complete — identifiers required |
 | Social wall with curated fallback | Complete — live tokens required |
 | Docker / VPS / Hostinger deployment | Complete |
 | CI quality gates and container smoke test | Complete |

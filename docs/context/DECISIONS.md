@@ -191,3 +191,23 @@ Architecture and design decisions, in the order they were made. Format: context 
 **Decision.** Keep the marketing site static and session-free. Build the portal as its own Node service with PostgreSQL, Redis and its own origin, behind the same edge.
 
 **Consequence.** A marketing deploy cannot expose a session route, and each service scales and is secured independently. The cost is a second deployment and shared design tokens.
+
+---
+
+### ADR-020 — Theme through semantic tokens, not a second stylesheet
+
+**Context.** Light, dark and system modes must cover every page without maintaining two copies of the design. The photography was art-directed on obsidian and loses impact on a light ground.
+
+**Decision.** Keep one component layer and route every surface, text, rule and gold accent through semantic custom properties. A light token block overrides them; a small `theme.css` re-scopes the cinematic bands back to dark. `theme-init.js` applies the saved choice before paint, and `theme.js` owns the control and system tracking.
+
+**Consequence.** New components inherit both themes automatically if they use the semantic tokens. A component that hard-codes a palette value is a bug. Cinematic sections remain dark in light mode by design, which preserves contrast and brand character.
+
+---
+
+### ADR-021 — Analytics vendors are configured by the deployment, gated by consent
+
+**Context.** The client asked for Microsoft Clarity and PostHog. Hard-coding project identifiers would leak one deployment's data into another, and loading either before consent would breach the consent model.
+
+**Decision.** Read `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST` at server start, validate them, expose only public identifiers at `GET /api/config`, add only those origins to the CSP, and let `analytics.js` load each vendor after analytics consent. Withdrawal calls Clarity's consent API and PostHog's opt-out and reset.
+
+**Consequence.** The same codebase serves a vendor-free site, a Clarity-only site, a PostHog cloud or self-hosted site, and any combination. No identifier is committed. Adding a vendor requires a config change, not a code change; the policy copy still needs a human review.

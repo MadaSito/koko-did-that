@@ -23,12 +23,13 @@ nginx / Caddy  ──►  server.js (Node 22, zero dependencies)
 | Concern | Implementation |
 | --- | --- |
 | Rendering | Static HTML generated from `src/` by `scripts/build-pages.js`; vanilla JS for interaction |
-| Dependencies | None at runtime; no external requests; no third-party scripts |
+| Dependencies | None at runtime; all assets self-hosted. Optional Clarity/PostHog scripts load only when configured and only after analytics consent |
 | Hosting | Docker Compose, systemd + nginx, or Hostinger Node hosting |
 | Security headers | Set by `server.js` on every response, including a per-request CSP nonce |
 | Logging | Structured JSON with request IDs; optional file; RFC 5424 syslog forwarding |
 | Rate limiting | Fixed window per IP, 429 with `Retry-After` |
 | Consent | First-party manager, granular categories, GPC/DNT, hashed-IP server records |
+| Analytics | `GET /api/config` advertises public vendor ids; CSP opens only configured origins; vendors gated by consent |
 | Secrets | None in the repository; environment variables only |
 | Persistence | `DATA_DIR` for consent counters and rate-limit state; no database |
 

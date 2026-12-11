@@ -6,6 +6,8 @@ A chronological record of every working session on this project: the prompt as w
 | --- | --- | --- | --- |
 | [001](SESSION-001.md) | 2026-11-28 | Design review build: identity, three directions, deployment, documentation | Complete, awaiting selection |
 | [002](SESSION-002.md) | 2026-11-29 | Four new identity concepts (Series B): Arch, Masthead, Monoline, Braid | Complete, ten concepts under review |
+| [003](SESSION-003.md) | 2026-12-11 | Production marketing site: Cinema Noir, 15 pages, consent, APIs, deployment | Released as v1.0.0 |
+| [004](SESSION-004.md) | 2026-12-11 | Light/dark/system appearance and consent-gated Clarity + PostHog | Released as v1.1.0 |
 
 ## Format
 

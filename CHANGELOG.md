@@ -2,6 +2,31 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-11
+
+### Added
+
+- Light, dark and system appearance with a labelled header control, 44 px targets, keyboard support, live `prefers-color-scheme` tracking and a no-flash pre-paint initialiser.
+- Theme-aware semantic tokens (`--surface`, `--text`, `--gold-ink`, `--header-bg`) and a dedicated `theme.css` layer; cinematic bands stay dark in both themes.
+- Microsoft Clarity and PostHog integrations, configured through `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST`, exposed at `GET /api/config` and loaded only after analytics consent.
+- `analytics.js` with input masking, PostHog `identified_only` profiles, Clarity consent signalling and full opt-out on withdrawal.
+- Conditional CSP sources for the configured analytics origins; no vendor origin is allowed when no identifier is set.
+
+### Changed
+
+- Consent policy version advanced to 1.1 so existing visitors are re-asked with the updated vendor disclosure.
+- Cookie policy now inventories Clarity and PostHog cookies, the appearance key and server retention for each vendor.
+- Privacy policy names both processors, their transfer safeguards, lawful basis and retention periods.
+- Accessibility statement documents the appearance control; axe audit extended to both themes.
+- Docker Compose, installer, `.env.example`, Hostinger and VPS guides document the analytics variables.
+
+### Fixed
+
+- Mobile wordmark collapsed to zero width in the flex header.
+- Outline and ghost buttons inherited light-theme ink inside dark cinematic bands.
+- Footer links used the light muted token inside the dark footer.
+- Wide policy tables now scroll in a labelled, keyboard-focusable region instead of overflowing at 320 px.
+
 ## [1.0.0] — 2026-12-11
 
 ### Added

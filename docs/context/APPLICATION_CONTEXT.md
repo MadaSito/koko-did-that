@@ -1,7 +1,7 @@
 # KOKO DID THAT — Application Context
 
 > Master reference for this repository. Read this first before any future work.
-> Last updated: 2026-12-11 · Phase: **Production marketing site (v1.0)**
+> Last updated: 2026-12-11 · Phase: **Production marketing site (v1.1)**
 
 ---
 
@@ -16,7 +16,7 @@ This repository holds the **production marketing website**, the **identity syste
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier |
-| Phase | Production marketing site, v1.0 |
+| Phase | Production marketing site, v1.1 |
 | Repository | `MadaSito/koko-did-that` (public) |
 | Primary domain (proposed) | `kokodidthat.com` |
 | Canonical origin in code | `https://kokodidthat.com` — set in `scripts/build-pages.js` (`ORIGIN`) |
@@ -67,7 +67,9 @@ The generated `site/` is committed, so deployment never depends on the build ste
 
 Obsidian ground, ivory and champagne light sections, gold accents, Cormorant Garamond display, Jost labels, Plus Jakarta Sans body. Glass surfaces (`backdrop-filter` with an opaque fallback), a page-veil transition, staggered reveals, an image lightbox, a marquee and a cinematic hero. All motion is disabled under `prefers-reduced-motion`.
 
-Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/css/site.css`; shared components in `components.css`.
+**Appearance.** Light, dark and system modes share one semantic token set. `theme-init.js` applies the saved choice before first paint; `theme.js` drives the header control, follows `prefers-color-scheme` in system mode, syncs across tabs and updates the `theme-color` meta. Cinematic bands (hero, page hero, founder, CTA, footer, consent, mobile dock) stay dark in both themes so photography keeps its contrast; every other surface, form, table and card switches through `--surface`, `--text`, `--text-muted` and `--gold-ink`.
+
+Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/css/site.css`; shared components in `components.css`; the appearance layer in `theme.css`.
 
 ### 2.4 Interactions
 
@@ -76,6 +78,8 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 - Social wall with platform filters, rendered from `GET /api/social`, curated fallback in `content/social.json`.
 - Booking form: client-side validation, server-side validation, honeypot, rate limit, JSON response, inline status messages.
 - Consent banner and preferences dialog: granular categories, reject-all parity, GPC/DNT honoured, no non-essential storage before consent.
+- Appearance control in the header: system, light and dark radios, `aria-expanded` disclosure, Escape and outside-click close, focus return, 44 px targets and a live status hint.
+- Optional analytics: `/api/config` advertises the configured vendors, `analytics.js` loads Clarity and PostHog only after analytics consent, masks inputs and opts out on withdrawal.
 - Scroll reveals and section transitions, disabled for reduced motion.
 
 ---
@@ -85,10 +89,11 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 ### 3.1 Privacy and cookies
 
 - **Consent model**: necessary (always on), preferences, analytics, marketing. Nothing non-essential loads before opt-in.
-- **Storage**: `kdt.consent.v1` in `localStorage` records categories, version, timestamp, GPC flag and source. Analytics cookie `kdt_aid` is only written when analytics is granted.
+- **Storage**: `kdt.consent.v1` in `localStorage` records categories, version, timestamp, GPC flag and source. Analytics cookie `kdt_aid` is only written when analytics is granted. `kdt.theme.v1` stores the visitor's appearance choice and is set only when they use the control.
 - **Global Privacy Control** and `navigator.doNotTrack` are treated as an opt-out: analytics and marketing default to off and the banner says so.
 - **Withdrawal** is as easy as consent: "Cookie settings" in the footer reopens the dialog; "Reject all" is present at the same level as "Accept all".
 - **Server**: `POST /api/consent` stores an HMAC-hashed IP, categories, version, GPC flag and timestamp in `DATA_DIR` (or memory). No raw IP, no user agent profile, no cross-site identifier.
+- **Analytics vendors**: Microsoft Clarity and PostHog are disabled unless `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST` are set. `GET /api/config` exposes only public identifiers; the CSP adds only the configured origins. Both vendors load after analytics consent, inputs are masked, PostHog runs with `person_profiles: 'identified_only'` (IP capture is disabled in the PostHog project), and withdrawal calls Clarity's consent API plus PostHog's opt-out and reset.
 - **Policies**: privacy notice covers GDPR Articles 6/7/13–22, UK GDPR, UAE PDPL, CCPA/CPRA (including "Do Not Sell/Share" — the site does not sell data), retention, transfers and rights. Cookie policy inventories every storage key. Terms cover bookings, deposits, cancellations, liability and UAE governing law. Accessibility statement documents conformance, known limitations and a feedback route.
 
 ### 3.2 Accessibility
@@ -96,8 +101,9 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 - Target **WCAG 2.2 AA** and **ADA Title III**.
 - Semantic landmarks, one `h1` per page, ordered headings, skip link, visible focus.
 - 44×44 px targets, keyboard-operable menus, dialogs and lightbox, focus management and return.
-- Contrast verified by `scripts/check-contrast.js` (15 token pairs, all ≥ 4.5:1; gold text on light uses `#7A5A24`).
+- Contrast verified by `scripts/check-contrast.js` (15 token pairs across both themes, all ≥ 4.5:1; gold text on light uses `#7A5A24`).
 - `scripts/check-a11y.js` scans 20 pages for missing alt text, unlabelled controls, duplicate ids, inline styles and heading order.
+- axe-core 4.10.2 runs across 15 pages × 2 themes × 1440/390 px, plus the appearance panel, with 0 violations. Reflow is checked from 320 px.
 - **axe-core 4.10.2 reports zero violations** on all 15 production pages at 1440 px and 390 px, plus the consent dialog, mobile menu and lightbox states.
 - Reduced motion, 200% zoom, reflow at 320 px and no page-level horizontal scroll at 390/768/1024/1440.
 
