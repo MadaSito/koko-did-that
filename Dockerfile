@@ -3,7 +3,7 @@
 # Zero runtime dependencies: Node's standard library serves the site.
 
 # --- Build stage: compose pages from src/ into site/ -------------------------
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 
 WORKDIR /app
 COPY scripts ./scripts
@@ -12,7 +12,7 @@ COPY site ./site
 RUN node scripts/build-pages.js
 
 # --- Runtime -----------------------------------------------------------------
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 
 LABEL org.opencontainers.image.title="KOKO DID THAT" \
       org.opencontainers.image.description="Luxury hair atelier marketing site" \
