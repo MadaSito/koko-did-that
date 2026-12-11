@@ -1,0 +1,80 @@
+{
+  "posts": [
+    {
+      "id": "ig-001",
+      "platform": "instagram",
+      "handle": "@kokodidthat",
+      "date": "2026-12-08T09:20:00Z",
+      "text": "Six weeks in and the parting is still clean. That is the whole point. Auburn box braids, 4.5 hours, hair included to mid-back. Bookings for January are open — link in bio.",
+      "url": "https://www.instagram.com/kokodidthat",
+      "media": "/assets/img/gallery-braids-02-800.webp",
+      "mediaAlt": "Waist-length auburn box braids with gold cuffs, seen from behind."
+    },
+    {
+      "id": "x-001",
+      "platform": "x",
+      "handle": "@kokodidthat",
+      "date": "2026-12-06T16:40:00Z",
+      "text": "An unpopular opinion for a salon: if your braid appointment takes two hours, it is probably not a braid appointment. Ours take four, and we are not sorry.",
+      "url": "https://x.com/kokodidthat"
+    },
+    {
+      "id": "fb-001",
+      "platform": "facebook",
+      "handle": "KOKO DID THAT",
+      "date": "2026-12-04T11:05:00Z",
+      "text": "Three dates have opened before the holidays — one braiding chair on 19 December, a wig consultation on 21 December, and a bridal trial on 23 December. Message the atelier and we will tell you honestly which one suits what you are planning.",
+      "url": "https://www.facebook.com/kokodidthat",
+      "media": "/assets/img/atelier-interior-800.webp",
+      "mediaAlt": "The atelier interior with a styling chair, brass mirror and warm lighting."
+    },
+    {
+      "id": "ig-002",
+      "platform": "instagram",
+      "handle": "@kokodidthat",
+      "date": "2026-11-29T14:10:00Z",
+      "text": "The blunt bob, installed on a unit we customised over three appointments. Plucked, bleached, tinted and cut to sit exactly on the jaw. No filters, just the mirror light.",
+      "url": "https://www.instagram.com/kokodidthat",
+      "media": "/assets/img/gallery-wig-01-800.webp",
+      "mediaAlt": "A glossy jet-black blunt bob wig with a centre part."
+    },
+    {
+      "id": "ig-003",
+      "platform": "instagram",
+      "handle": "@kokodidthat",
+      "date": "2026-11-22T10:00:00Z",
+      "text": "Editorial knot for a campaign shot in Al Quoz. Six hours, two stylists, a lot of pins. The brief was 'architectural but soft' — we think we got there.",
+      "url": "https://www.instagram.com/kokodidthat",
+      "media": "/assets/img/gallery-editorial-01-800.webp",
+      "mediaAlt": "An avant-garde braided headpiece of sculptural loops and coils."
+    },
+    {
+      "id": "x-002",
+      "platform": "x",
+      "handle": "@kokodidthat",
+      "date": "2026-11-18T08:15:00Z",
+      "text": "A reminder that scalp oil is not a cure for tension. If your braids hurt on day one, they will hurt on day ten. Take them out. No style is worth a bald spot.",
+      "url": "https://x.com/kokodidthat"
+    },
+    {
+      "id": "fb-002",
+      "platform": "facebook",
+      "handle": "KOKO DID THAT",
+      "date": "2026-11-12T18:30:00Z",
+      "text": "The mobile atelier travelled to three hotel suites this week — Downtown, Palm Jumeirah and one very patient bride in Jumeirah. If you are staying in Dubai and would rather not sit in traffic, we come to you.",
+      "url": "https://www.facebook.com/kokodidthat",
+      "media": "/assets/img/mobile-suite-800.webp",
+      "mediaAlt": "A portable styling set-up in a hotel suite with a mirror and warm light."
+    },
+    {
+      "id": "ig-004",
+      "platform": "instagram",
+      "handle": "@kokodidthat",
+      "date": "2026-11-05T12:45:00Z",
+      "text": "Behind the chair: the parting before the braid. Everything you see in the finished picture is decided in these ten minutes.",
+      "url": "https://www.instagram.com/kokodidthat",
+      "media": "/assets/img/craft-hands-800.webp",
+      "mediaAlt": "Close-up of a stylist's hands parting hair for a braid."
+    }
+  ]
+}
