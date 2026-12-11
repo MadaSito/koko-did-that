@@ -3,73 +3,44 @@
 </p>
 
 <p align="center">
-  <strong>Design review 01</strong> · Six identities · Three website directions<br>
-  A Dubai luxury hair atelier, built as an international beauty house.
+  <strong>A Dubai hair atelier, built as an international beauty house.</strong><br>
+  Production marketing site · self-hosted · zero runtime dependencies
 </p>
 
 ---
 
-## What this repository is
+## The site
 
-A complete, runnable **design review** for the KOKO DID THAT marketing site, plus everything needed to host it: a zero-dependency server, a hardened Docker image, a VPS installer, and CI that checks accessibility, contrast and links on every push.
+A complete, production-ready marketing site for **KOKO DID THAT** — braiding,
+protective styling, wig construction, bridal and editorial hair, and a mobile
+atelier. The visual direction is **Cinema Noir**: full-bleed photography,
+title-card typography, obsidian and champagne gold, glass panels and quiet,
+purposeful motion.
 
-It is intentionally framework-free. The client is choosing a direction; the production build comes after that decision.
+<p align="center">
+  <img src="docs/preview/prod-home.jpg" alt="Home page — cinematic hero with the KOKO DID THAT wordmark" width="49%">
+  <img src="docs/preview/prod-about.jpg" alt="Founder page — Charles Chinenye biography" width="49%">
+</p>
+<p align="center">
+  <img src="docs/preview/prod-journal.jpg" alt="Journal page — updates from Instagram, X and Facebook" width="49%">
+  <img src="docs/preview/prod-home-mobile.jpg" alt="Home page on a mobile device" width="24%">
+</p>
+
+**Live demo:** [8080-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer](https://8080-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer)
 
 | | |
 | --- | --- |
 | **Client** | KOKO DID THAT, Dubai |
-| **Founder** | Charles Chinenye |
-| **Phase** | Design review 01 |
-| **Stack** | HTML · CSS · vanilla JS · Node 22 (standard library only) |
+| **Founder & CEO** | Charles Chinenye |
+| **Version** | 1.0.0 |
+| **Stack** | HTML · CSS · vanilla ES2019 · Node 22 (standard library only) |
 | **Runtime dependencies** | None |
+| **Pages** | 15 production pages + design review archive |
 | **Licence** | Proprietary — see [LICENSE](LICENSE) |
 
 ---
 
-## The three directions
-
-<p align="center">
-  <img src="docs/preview/layout-a.jpg" alt="Direction A — Maison Editorial" width="32%">
-  <img src="docs/preview/layout-b.jpg" alt="Direction B — Galerie Blanche" width="32%">
-  <img src="docs/preview/layout-c.jpg" alt="Direction C — Cinema Noir" width="32%">
-</p>
-
-<p align="center">
-  <strong>A · Maison Editorial</strong> — obsidian, asymmetric, magazine-like<br>
-  <strong>B · Galerie Blanche</strong> — ivory, centred, architectural<br>
-  <strong>C · Cinema Noir</strong> — full-bleed, title-card, immersive
-</p>
-
-The review hub at `site/index.html` presents all three alongside the ten identities, with live screenshots and rationale.
-
----
-
-## The ten identities
-
-Ten concepts in two series, each drawn as vector outlines in obsidian, ivory and gold.
-
-<p align="center">
-  <img src="docs/preview/series-a.jpg" alt="Series A — The Statement, The Maison, The Seal, The Question, The Deco, The Heirloom" width="80%">
-</p>
-
-<p align="center">
-  <strong>Series A, the original six</strong> — 01 Statement · 02 Maison · 03 Seal · 04 Question · 05 Deco · 06 Heirloom<br>
-  plus 07 The Monogram and 08 the App Icon
-</p>
-
-<p align="center">
-  <img src="docs/preview/series-b.jpg" alt="Series B — The Arch, The Masthead, The Monoline, The Braid" width="80%">
-</p>
-
-<p align="center">
-  <strong>Series B, drawn after the first review</strong> — 09 Arch · 10 Masthead · 11 Monoline · 12 Braid
-</p>
-
-Series A answers "how should the name be set?"; Series B answers "what does the house look like when the name is not there?" The gallery at `site/logos.html` shows every mark in all three colourways.
-
----
-
-## See it in sixty seconds
+## Quick start
 
 ```bash
 git clone https://github.com/MadaSito/koko-did-that.git
@@ -79,18 +50,118 @@ npm start          # → http://localhost:8080
 
 No `npm install`. There is nothing to install.
 
-Open `http://localhost:8080/` for the review hub, then:
+To rebuild the pages from `src/`:
 
-- **Identities** — `/logos.html`
-- **Direction A, Maison Editorial** — `/layout-a.html`
-- **Direction B, Galerie Blanche** — `/layout-b.html`
-- **Direction C, Cinema Noir** — `/layout-c.html`
+```bash
+npm run build      # writes site/ and sitemap.xml
+npm run verify     # build + link, contrast and accessibility checks
+```
+
+---
+
+## What is inside
+
+### Pages
+
+| Page | What it does |
+| --- | --- |
+| **Home** | Cinematic hero, work mosaic, experiences, founder, four divisions, journal, closing CTA |
+| **Work** | Filterable gallery (braiding, wigs, editorial, bridal) with a keyboard-accessible lightbox |
+| **Experiences** | Menu, price table, four experience blocks, booking terms, five-question FAQ |
+| **The House** | The atelier, its standards, its divisions |
+| **The founder** | Charles Chinenye — biography, portrait, timeline, quote |
+| **Vision** | Where the house is going |
+| **Journal** | Live wall for Instagram, X and Facebook, plus atelier notes |
+| **Shop** | Scalp oil, ready-to-wear units, gift cards |
+| **Book** | Validated appointment request with prefill from the chosen experience |
+| **Client portal** | Split layout sign-in placeholder for the future portal |
+| **Legal** | Privacy, cookies, terms, accessibility statement |
+| **404** | Branded error page with routes back into the site |
+
+### Craft
+
+- Responsive from 320 px to ultrawide; no page-level horizontal scroll.
+- Glass header, page-veil transitions, staggered reveals, image lightbox, filterable gallery, marquee, mobile dock.
+- Self-hosted WOFF2 subsets (Cormorant Garamond, Jost, Plus Jakarta Sans) — no third-party font requests.
+- Responsive WebP/JPEG imagery at four widths; hero image preloaded with `fetchpriority="high"`.
+- Motion respects `prefers-reduced-motion`; every interaction is keyboard operable.
+
+---
+
+## Compliance
+
+### Privacy — GDPR, UK GDPR, UAE PDPL, CCPA/CPRA
+
+- Granular consent: **necessary, preferences, analytics, marketing** — nothing non-essential loads before opt-in.
+- **Reject all** sits at the same level as **Accept all**; withdrawal is one click from any page.
+- **Global Privacy Control** and `DoNotTrack` are honoured as opt-outs.
+- No data sold or shared for cross-context behavioural advertising; the privacy notice says so explicitly.
+- Server-side consent records store an **HMAC-hashed IP**, categories, version, timestamp and GPC flag — never a raw IP.
+- Cookie policy inventories every storage key (`kdt.consent.v1`, `kdt_aid`) with purpose, type and lifetime.
+- Privacy notice covers lawful bases, retention, international transfers, and data-subject rights with a contact route.
+
+### Accessibility — WCAG 2.2 AA / ADA
+
+| Check | Result |
+| --- | --- |
+| axe-core 4.10.2, 15 pages × 1440 px and 390 px | **0 violations** |
+| Consent dialog, mobile menu, lightbox states | **0 violations** |
+| Contrast token pairs | 15/15 pass, all ≥ 4.5:1 |
+| Static a11y scan (alt text, labels, ids, headings, inline styles) | 20 pages, no blocking issues |
+| Reflow at 320 px, zoom 200%, reduced motion | Pass |
+| Horizontal overflow at 390/768/1024/1440 | None |
+
+Semantic landmarks, skip link, one `h1` per page, visible focus, 44×44 px targets, native `<dialog>` with focus management, descriptive alt text and a published conformance statement.
+
+### Security — OWASP Top 10
+
+- Strict CSP with a per-response nonce, **no inline scripts or styles**; `frame-ancestors 'none'`.
+- `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, HSTS when TLS is enabled.
+- Path traversal rejection, method allow-list, 16 KB body limit, origin checks, per-IP rate limits, request ids.
+- Zero runtime dependencies — no third-party supply chain to patch.
+- Container: non-root, read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`.
+- systemd: `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ProtectProc=invisible`, system-call allow-list, empty capability set.
+
+Full mapping and threat model: [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md).
+
+---
+
+## Logging and SIEM
+
+Every request, consent decision, form submission and security event is a JSON
+line with `ts`, `level`, `event`, `requestId`, `service` and a **hashed** client
+IP. Logs go to stdout, optionally to a daily file, and can be forwarded as
+**RFC 5424** over UDP, TCP or **TLS** to any collector:
+
+```ini
+SYSLOG_HOST=siem.internal
+SYSLOG_PORT=6514
+SYSLOG_PROTO=tls
+SYSLOG_TLS_REJECT=1
+```
+
+Splunk, Microsoft Sentinel, QRadar, Wazuh, Graylog and rsyslog parse the
+structured data without custom regexes. The audit log centre with filtering,
+export and retention is the next phase and will sit behind authentication.
+
+---
+
+## SEO, AEO and GEO
+
+- Per-page titles, descriptions, canonical URLs, Open Graph and Twitter cards.
+- JSON-LD `@graph`: `HairSalon`/`LocalBusiness` (address, geo, hours, price range, `sameAs`, offer catalog, `ReserveAction`), `WebSite`, `BreadcrumbList`, page type, plus `Person`, `FAQPage`, `OfferCatalog`, `ImageGallery` and `ItemList`/`Product` where relevant.
+- `hreflang` `en-AE` / `en` / `x-default`; `geo.region`, `geo.placename`, `geo.position`, `ICBM`.
+- `sitemap.xml` with lastmod, changefreq, priority and hreflang alternates.
+- `robots.txt` welcomes GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, Applebot-Extended and CCBot.
+- `llms.txt` gives assistants a factual, quotable summary with explicit caveats.
+- Semantic HTML with real text, descriptive alt text and fast LCP.
 
 ---
 
 ## Deploy
 
-One installer, three modes. It detects the platform, installs what is missing, configures TLS and verifies the health endpoint.
+One installer, three modes. It detects the platform, installs what is missing,
+configures TLS and verifies the health endpoint.
 
 ```bash
 sudo ./install.sh                 # interactive: Docker / VPS / local
@@ -99,11 +170,11 @@ sudo ./install.sh --vps --domain kokodidthat.com --email ops@kokodidthat.com
 ./install.sh --local              # preview only, no root
 ```
 
-| Mode | What it does |
+| Target | What it does |
 | --- | --- |
-| **Docker** | Builds the image, starts Compose with a read-only root filesystem, drops all capabilities, binds to `127.0.0.1` and puts nginx in front |
-| **VPS** | Creates a `koko` service account, installs Node 22 and a hardened systemd unit, configures nginx and a Let's Encrypt certificate |
-| **Local** | Runs the server on your machine for review |
+| **Docker** | Two-stage build, Compose stack, read-only rootfs, log and data volumes, nginx in front |
+| **VPS** | `koko` service account, Node 22, hardened systemd unit, nginx, Let's Encrypt |
+| **Hostinger** | Managed Node app: GitHub deploy, `npm run build`, entry `server.js`, env vars in hPanel — see [hostinger/README.md](hostinger/README.md) |
 
 Manual Docker:
 
@@ -113,41 +184,7 @@ docker compose up -d --build
 curl http://127.0.0.1:8080/healthz
 ```
 
-### GitHub Pages
-
-The workflow in `.github/workflows/pages.yml` publishes `site/` on every push to `main`. Two one-time settings are required, because the workflow token is not allowed to create a Pages site:
-
-1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-2. **Settings → Secrets and variables → Actions → Variables → New repository variable:** `PAGES_ENABLED` = `true`.
-
-Until both are set, the workflow skips cleanly instead of failing. After that, the site is published at `https://<owner>.github.io/koko-did-that/` on every push.
-
----
-
-## Repository map
-
-```
-site/                    the deployable site
-  index.html             review hub
-  logos.html             identity gallery
-  layout-a|b|c.html      the three directions
-  portal.html             client portal preview
-  404.html
-  legal/                 privacy, terms, cookies, accessibility
-  assets/                css, js, fonts, images, brand marks
-  robots.txt · sitemap.xml · llms.txt · site.webmanifest
-brand/
-  logos/svg/             vector identity package (source of truth)
-  photography/           full-resolution image masters
-docs/
-  context/               application context, design system, architecture, decisions
-  sessions/              prompt/response/result log for every session
-deploy/                  nginx and systemd templates
-scripts/                 identity, asset and quality pipelines
-server.js                production static server
-install.sh               interactive installer
-Dockerfile · docker-compose.yml
-```
+Full runbook, backups and rollback: [deploy/README.md](deploy/README.md).
 
 ---
 
@@ -157,28 +194,44 @@ Dockerfile · docker-compose.yml
 npm test
 ```
 
-Runs three zero-dependency checks, and CI runs the same on every push:
-
 | Command | What it proves |
 | --- | --- |
-| `npm run check:links` | Every internal link and anchor resolves |
-| `npm run check:contrast` | Every text token pair meets WCAG 2.1 AA |
-| `npm run check:a11y` | Alt text, labels, headings, no inline styles, no duplicate ids |
+| `npm run build` | 15 pages + sitemap generate cleanly |
+| `npm run check:links` | Every internal link and anchor resolves (20 pages, 1,138 references) |
+| `npm run check:contrast` | 15 token pairs meet WCAG AA |
+| `npm run check:a11y` | Alt text, labels, heading order, duplicate ids, no inline styles |
 
-The container job additionally builds the image, boots it read-only, waits for `/healthz` and asserts the security headers.
+CI runs the same checks on every push, plus ShellCheck, a container build and
+smoke test, and dependency review. axe-core is run manually at both breakpoints
+and stays at zero violations.
 
 ---
 
-## Security posture
+## Repository map
 
-- Strict CSP with a per-request nonce and **no inline styles or scripts**.
-- `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP; HSTS when TLS is terminated in front.
-- Path traversal protection, method allow-list, per-IP rate limiting, request IDs.
-- Structured JSON logs to stdout, ready for a log shipper.
-- Container: non-root, read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`.
-- systemd: `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `SystemCallFilter=@system-service`, empty capability set.
-
-Full design, including the production authentication and audit roadmap, is in [docs/context/ARCHITECTURE.md](docs/context/ARCHITECTURE.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+```
+src/
+  partials/            head, header, footer, consent, scripts
+  pages/               page bodies with JSON front matter
+scripts/               build, link, contrast and accessibility checks
+site/                  generated, deployable site
+  assets/css           tokens, base, components, production styles
+  assets/js            consent.js, site.js
+  assets/img           responsive imagery, brand marks, social card
+  assets/fonts         self-hosted WOFF2
+  review/              design review archive (noindex)
+lib/                   logger (JSON + syslog), social aggregation
+content/               curated social fallback
+server.js              static host, APIs, security headers
+deploy/                nginx, systemd, deployment runbook
+hostinger/             managed Node hosting guide
+docs/context/          application context, design system, architecture, decisions
+docs/sessions/         prompt / work / result log per session
+docs/preview/          production screenshots
+brand/                 vector identity package and photography masters
+install.sh             interactive installer
+Dockerfile · docker-compose.yml · .env.example
+```
 
 ---
 
@@ -186,11 +239,13 @@ Full design, including the production authentication and audit roadmap, is in [d
 
 | Document | Contents |
 | --- | --- |
-| [Application context](docs/context/APPLICATION_CONTEXT.md) | Brand, scope, palette, content model, roadmap, open questions |
+| [Application context](docs/context/APPLICATION_CONTEXT.md) | Brand, pages, compliance, architecture, roadmap, open questions |
 | [Design system](docs/context/DESIGN_SYSTEM.md) | Tokens, typography, components, motion, accessibility contract |
-| [Architecture](docs/context/ARCHITECTURE.md) | Current and target architecture, identity, audit log, SIEM, OWASP mapping |
-| [Decisions](docs/context/DECISIONS.md) | Fourteen ADRs with context and consequences |
+| [Architecture](docs/context/ARCHITECTURE.md) | Runtime, data flows, identity, audit log, SIEM, OWASP mapping |
+| [Decisions](docs/context/DECISIONS.md) | ADRs with context and consequences |
 | [Sessions](docs/sessions/) | Chronological log of prompts, work and results |
+| [Deployment](deploy/README.md) | Docker, VPS, proxy, logs, backups, rollback |
+| [Hostinger](hostinger/README.md) | Managed Node hosting, step by step |
 
 ---
 
@@ -198,12 +253,16 @@ Full design, including the production authentication and audit roadmap, is in [d
 
 | Item | State |
 | --- | --- |
-| Six identity concepts | Complete |
-| Three layout directions | Complete |
-| Review hub and identity gallery | Complete |
-| Legal pages and accessibility statement | Draft, pending legal review |
-| Deployment (Docker / VPS / Pages) | Complete |
-| CI quality gates | Complete |
-| Production application, auth, audit centre | Designed, not built — phase 3–4 |
+| Production site, 15 pages | Complete |
+| Consent, privacy, cookies, terms, accessibility | Complete — pending legal review |
+| Social wall with curated fallback | Complete — live tokens required |
+| Docker / VPS / Hostinger deployment | Complete |
+| CI quality gates and container smoke test | Complete |
+| Client portal and booking backend | Designed, not built |
+| Authentication (local MFA, Entra ID, OIDC, Google) | Designed, not built |
+| Audit log centre UI | Designed, not built |
+| Commerce and payments | Not started |
 
-Photography is AI-generated placeholder work and must be replaced before launch. Prices, address and WhatsApp number are placeholders.
+Photography is AI-generated placeholder work and must be replaced before
+launch. Prices, address and WhatsApp number are placeholders. See
+[SECURITY.md](SECURITY.md) to report a vulnerability.

@@ -141,3 +141,53 @@ Architecture and design decisions, in the order they were made. Format: context 
 **Decision.** Ship English with `dir="ltr"`, logical CSS properties where practical, and a documented plan for a right-to-left Arabic edition.
 
 **Consequence.** Arabic is a phase-3 deliverable with full parity, not a machine translation bolted on. The type system must be extended with an Arabic display face.
+
+---
+
+### ADR-015 — Cinema Noir (direction C) becomes the production design
+
+**Context.** Three complete directions were reviewed. C used full-bleed imagery, a title-card hero and glass panels; A was denser and more editorial; B was lighter and architectural.
+
+**Decision.** Promote C. Keep the shared tokens and components so sections from A and B can still be borrowed.
+
+**Consequence.** Photography carries more of the brand, so image quality and art direction become launch blockers. The dark palette requires the verified contrast tokens — gold on obsidian, never gold body text on champagne.
+
+---
+
+### ADR-016 — Generate the marketing site; do not adopt a framework
+
+**Context.** The site is content-led. The portal will need sessions and a database, but that is a separate concern.
+
+**Decision.** A zero-dependency generator composes partials and pages into `site/`, and the output is committed. No React, no Next.js, no build toolchain on the marketing layer.
+
+**Consequence.** Excellent Core Web Vitals, a tiny attack surface and a deployment that works on any host. The trade-off is that shared markup lives in partials and must be edited there, never in `site/`.
+
+---
+
+### ADR-017 — First-party consent manager
+
+**Context.** GDPR, UK GDPR, UAE PDPL and CCPA/CPRA all require prior consent for non-essential storage, easy withdrawal and honouring opt-out signals. A third-party CMP would add a script, a data transfer and a dependency.
+
+**Decision.** Build consent in-house: four categories, reject-all parity, GPC/DNT support, a preferences dialog, local record and a server-side consent event with a hashed IP.
+
+**Consequence.** Full control of the UX and no vendor data flow. The team owns the legal copy and must review it when regulations change.
+
+---
+
+### ADR-018 — Logs leave the building as RFC 5424, not through an agent
+
+**Context.** The client may run Wazuh, Splunk, Sentinel, QRadar or a hosted collector, and does not want a proprietary agent on the host.
+
+**Decision.** Emit JSON to stdout and file, and forward the same events as RFC 5424 over UDP, TCP or TLS with certificate verification.
+
+**Consequence.** Any SIEM can ingest without custom parsing, and TLS protects transport. Delivery is best-effort: a durable outbox arrives with the portal phase, when audit events become business records.
+
+---
+
+### ADR-019 — The portal is a separate service, not a page of the marketing site
+
+**Context.** Authentication, sessions and personal data must never share a deployment with public marketing content.
+
+**Decision.** Keep the marketing site static and session-free. Build the portal as its own Node service with PostgreSQL, Redis and its own origin, behind the same edge.
+
+**Consequence.** A marketing deploy cannot expose a session route, and each service scales and is secured independently. The cost is a second deployment and shared design tokens.

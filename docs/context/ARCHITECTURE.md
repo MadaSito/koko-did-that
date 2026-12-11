@@ -1,10 +1,10 @@
 # Architecture
 
-Two architectures matter here: what exists **today** (the design mockup) and what the **production application** must become. This document specifies both, so the mockup does not paint the build into a corner.
+Two architectures matter here: what exists **today** (the production marketing site) and what the **portal platform** must become. This document specifies both, so the marketing layer never paints the authenticated build into a corner.
 
 ---
 
-## 1. Today — the design mockup
+## 1. Today — production marketing site
 
 ```
 Browser
@@ -12,56 +12,66 @@ Browser
    ▼
 nginx / Caddy  ──►  server.js (Node 22, zero dependencies)
                        │  static files from site/
-                       │  strict CSP, security headers, rate limit
-                       │  JSON access logs → stdout
+                       │  GET  /api/social
+                       │  POST /api/consent | enquiries | subscribe | analytics
+                       │  strict CSP, security headers, rate limit, HMAC IPs
+                       │  JSON logs → stdout / file → syslog (UDP, TCP, TLS)
                        ▼
                     site/  (HTML, CSS, JS, fonts, images)
 ```
 
 | Concern | Implementation |
 | --- | --- |
-| Rendering | Static HTML, hand-written CSS, one 300-line vanilla JS file |
-| Dependencies | None at runtime; no build step; no external requests |
-| Hosting | Docker Compose, systemd + nginx, or GitHub Pages |
+| Rendering | Static HTML generated from `src/` by `scripts/build-pages.js`; vanilla JS for interaction |
+| Dependencies | None at runtime; no external requests; no third-party scripts |
+| Hosting | Docker Compose, systemd + nginx, or Hostinger Node hosting |
 | Security headers | Set by `server.js` on every response, including a per-request CSP nonce |
-| Logging | Structured JSON to stdout, optional file; request IDs on every line |
+| Logging | Structured JSON with request IDs; optional file; RFC 5424 syslog forwarding |
 | Rate limiting | Fixed window per IP, 429 with `Retry-After` |
+| Consent | First-party manager, granular categories, GPC/DNT, hashed-IP server records |
 | Secrets | None in the repository; environment variables only |
+| Persistence | `DATA_DIR` for consent counters and rate-limit state; no database |
 
-The mockup deliberately has **no backend, no database and no authentication**. That is a feature at this stage: there is nothing to breach. Everything below is the plan for phase 3 onward.
+The marketing site deliberately has **no database and no authentication**. That is a feature: there is nothing to breach. The only state is consented analytics counters and rate-limit windows, both disposable.
+
+### Why static rather than a framework
+
+The marketing site is content, not an application. Static HTML gives the best Core Web Vitals, the smallest attack surface, a build that any host can serve, and a deployment that cannot fail because a runtime dependency changed. The portal, which genuinely needs sessions and a database, is a **separate service** behind the same edge — it does not force the marketing site onto a heavier runtime.
 
 ---
 
-## 2. Target — production platform
+## 2. Target — portal platform (phase 3+)
 
 ```
                         ┌─────────────────────────────────────────┐
-   Client / staff  ───► │  Edge: CDN + WAF + TLS 1.3              │
-                        └──────────────────┬──────────────────────┘
-                                           │
-                        ┌──────────────────▼──────────────────────┐
-                        │  Next.js (App Router) or Astro          │
-                        │  • marketing (ISR)                      │
-                        │  • portal (SSR, authenticated)          │
-                        │  • route handlers = BFF                 │
-                        └───┬───────────────┬─────────────────┬───┘
-                            │               │                 │
-                  ┌─────────▼──────┐ ┌──────▼───────┐ ┌───────▼────────┐
-                  │ PostgreSQL 16  │ │ Redis        │ │ Object storage │
-                  │ + row-level    │ │ sessions,    │ │ media, exports │
-                  │   security     │ │ rate limits  │ │ (S3 compatible)│
-                  └─────────┬──────┘ └──────────────┘ └────────────────┘
-                            │
-                  ┌─────────▼──────────────────────────────────────────┐
-                  │ Worker: email, audit sealing, SIEM shipping,        │
-                  │ backups, image derivatives                          │
-                  └────────────────────────────────────────────────────┘
+   Client / staff  ───► │  Edge: TLS, WAF, rate limit             │
+                        └───────────────┬─────────────────────────┘
+                                        │
+                     ┌──────────────────┴───────────────────┐
+                     │                                      │
+        ┌────────────▼───────────┐            ┌─────────────▼─────────────┐
+        │ Marketing (static)     │            │ Portal API (Node)         │
+        │ site/ + server.js      │            │ sessions, bookings,       │
+        │ no session, no database│            │ invoices, audit           │
+        └────────────────────────┘            └───┬───────────┬───────────┘
+                                                  │           │
+                                        ┌─────────▼─────┐ ┌───▼──────────┐
+                                        │ PostgreSQL 16 │ │ Redis        │
+                                        │ + RLS         │ │ sessions,    │
+                                        │               │ │ rate limits  │
+                                        └─────────┬─────┘ └──────────────┘
+                                                  │
+                                        ┌─────────▼──────────────────────┐
+                                        │ Worker: email, audit sealing,   │
+                                        │ SIEM shipping, backups          │
+                                        └────────────────────────────────┘
 ```
 
 ### Why this shape
 
-- **Server-side rendering for the portal** so authentication decisions never depend on client JavaScript.
-- **A BFF layer** (route handlers) so the browser never talks to the database directly and tokens never live in `localStorage`.
+- **Separate origins or paths** for marketing and portal, so a marketing change can never expose a session route.
+- **Server-rendered portal pages** so authorisation never depends on client JavaScript.
+- **A BFF layer** so the browser never talks to the database directly and tokens never live in `localStorage`.
 - **PostgreSQL with row-level security** as the last line of defence if an authorisation check is missed in application code.
 - **Redis** for session state and distributed rate limiting — cheap, expiring, easy to flush on incident.
 - **A separate worker** so audit sealing, email and SIEM shipping cannot block a request.
@@ -216,16 +226,21 @@ Requirements:
 
 ## 7. Environments and delivery
 
-| Environment | Purpose | Data |
-| --- | --- | --- |
-| Local | Development | Synthetic only |
-| Preview | Every pull request | Synthetic only, destroyed on merge |
-| Staging | Release candidate, UAT | Anonymised copy |
-| Production | Live | Real, encrypted, backed up |
+| Environment | Purpose | Data | State |
+| --- | --- | --- | --- |
+| Local | Development, `npm start` | Synthetic only | Available |
+| CI | Quality gates on every push | Synthetic only | Available |
+| Demo | Client review, public URL | Synthetic only | Available |
+| Staging | Release candidate, UAT | Anonymised copy | Phase 3 |
+| Production | Live | Real, encrypted, backed up | Phase 3 |
 
-Pipeline: lint → type check → unit → integration → accessibility and contrast gates → container build → SBOM → deploy to preview → manual approval → staging → smoke → production (blue/green). Rollback is a redeploy of the previous image, not a database restore.
+Pipeline today: build → link check → contrast check → accessibility check →
+container build and smoke test → deploy. The demo is a single Node process.
 
----
+Target pipeline: lint → type check → unit → integration → accessibility and
+contrast gates → container build → SBOM → deploy to preview → manual approval →
+staging → smoke → production (blue/green). Rollback is a redeploy of the
+previous image, not a database restore.
 
 ## 8. Open decisions
 

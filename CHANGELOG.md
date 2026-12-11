@@ -2,6 +2,36 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] — 2026-12-11
+
+### Added
+
+- Production marketing site: 15 pages generated from `src/partials` and `src/pages` by a zero-dependency generator, with JSON front matter, breadcrumbs and a per-page JSON-LD `@graph`.
+- Pages: home, work, experiences, the house, founder biography, vision, journal, shop, booking, client portal, 404, and four legal pages.
+- Cinema Noir styling: glass surfaces, page-veil transitions, staggered reveals, image lightbox, gallery filters, marquee and mobile dock.
+- Consent manager with four categories, reject-all parity, GPC/DNT support, a preferences dialog, `localStorage` record and server-side consent events.
+- Server APIs: `POST /api/consent`, `/api/enquiries`, `/api/subscribe`, `/api/analytics`, `GET /api/social`, `/healthz`.
+- Structured logging with request ids, HMAC-SHA256 hashed IPs and RFC 5424 syslog forwarding over UDP, TCP and TLS.
+- Social aggregation for X, Facebook and Instagram with a cache and curated fallback.
+- SEO/AEO/GEO: organisation graph, `Person`, `FAQPage`, `OfferCatalog`, `ImageGallery`, `ItemList`/`Product`, hreflang, geo meta, sitemap priorities and alternates, rewritten `llms.txt`.
+- Deployment: two-stage Docker build, full Compose environment, installer support for logs/data volumes and generated secrets, Hostinger Node hosting guide, deployment runbook.
+- Ten production screenshots in `docs/preview/`.
+
+### Changed
+
+- Layout C promoted from design review to the production direction; review artefacts moved to `/review/`.
+- `package.json` version 1.0.0 with `build` and `verify` scripts.
+- Privacy, cookies, terms and accessibility pages rewritten for GDPR, UK GDPR, UAE PDPL and CCPA/CPRA.
+
+### Fixed
+
+- Hero and founder background images collapsed to their intrinsic height inside `picture` wrappers.
+- Inner-page hero imagery was almost invisible under the scrim.
+- Founder hero cropped the face; now positioned for a portrait crop.
+- Consent banner and dialog layout, focus behaviour and mobile presentation.
+- Header, mobile menu, WhatsApp float and mobile dock collisions.
+- Duplicate `id` on the privacy page, generic lightbox labels, and landmark semantics.
+
 ## [0.1.0] — 2026-11-28
 
 ### Added
