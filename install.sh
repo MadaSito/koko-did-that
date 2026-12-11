@@ -240,7 +240,7 @@ deploy_vps() {
   install -d -m 0755 "$APP_DIR"
   install -d -m 0750 -o "$APP_USER" -g "$APP_USER" "$CONFIG_DIR" "$LOG_DIR" "$DATA_DIR"
 
-  rm -rf "$APP_DIR/site" "$APP_DIR/lib" "$APP_DIR/content"
+  rm -rf "${APP_DIR:?}/site" "${APP_DIR:?}/lib" "${APP_DIR:?}/content"
   cp -R "$SOURCE_DIR/site" "$APP_DIR/site"
   cp -R "$SOURCE_DIR/lib" "$APP_DIR/lib"
   cp -R "$SOURCE_DIR/content" "$APP_DIR/content"
