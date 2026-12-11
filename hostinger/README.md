@@ -70,6 +70,8 @@ and integrations. Full descriptions are in [`../.env.example`](../.env.example).
 | `ENABLE_HSTS` | `1` | Only after the custom domain and certificate are live. |
 | `ALLOWED_ORIGIN` | `https://yourdomain.com` | Locks form endpoints to your origin. |
 | `RATE_LIMIT` | `300` | Requests per minute per IP. |
+| `CLARITY_PROJECT_ID` | your Clarity id (optional) | Enables Microsoft Clarity after analytics consent. Leave blank to keep it off. |
+| `POSTHOG_KEY` / `POSTHOG_HOST` | your PostHog key (optional) | Enables PostHog after analytics consent. `POSTHOG_HOST` defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for the EU cloud. |
 | `SYSLOG_HOST` / `SYSLOG_PORT` / `SYSLOG_PROTO` | your SIEM | Ships RFC 5424 events to a collector. `tls` is recommended. |
 | `X_BEARER_TOKEN`, `X_USER_ID`, `FB_PAGE_ID`, `FB_PAGE_TOKEN`, `IG_USER_ID`, `IG_ACCESS_TOKEN` | your tokens | Live social feed. Without them the journal uses `content/social.json`. |
 

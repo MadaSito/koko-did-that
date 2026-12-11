@@ -9,8 +9,8 @@
     <link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/experiences.html">
     <link rel="alternate" hreflang="en" href="https://kokodidthat.com/experiences.html">
     <link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/experiences.html">
-    <meta name="theme-color" content="#0D0D0D">
-    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0D0D0D" data-theme-color>
+    <meta name="color-scheme" content="dark light">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="author" content="KOKO DID THAT">
     <meta name="geo.region" content="AE-DU">
@@ -40,12 +40,14 @@
     <link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
 
+    <script src="assets/js/theme-init.js"></script>
     <link rel="preload" href="assets/fonts/cormorant-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/jakarta-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/css/tokens.css">
     <link rel="stylesheet" href="assets/css/base.css">
     <link rel="stylesheet" href="assets/css/components.css">
     <link rel="stylesheet" href="assets/css/site.css">
+    <link rel="stylesheet" href="assets/css/theme.css">
     <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -318,7 +320,8 @@
       <div class="container">
         <nav class="nav" aria-label="Primary">
           <a class="brand" href="index.html" aria-label="KOKO DID THAT — home">
-            <img src="assets/img/brand/nav-dark.svg" alt="KOKO DID THAT" width="275" height="18">
+            <img class="brand__logo brand__logo--dark" src="assets/img/brand/nav-dark.svg" alt="KOKO DID THAT" width="275" height="18">
+            <img class="brand__logo brand__logo--light" src="assets/img/brand/nav-light.svg" alt="" width="275" height="18" aria-hidden="true">
           </a>
           <ul class="nav-links">
             <li><a href="work.html" data-link="work">Work</a></li>
@@ -331,6 +334,35 @@
           <div class="nav-actions">
             <a class="btn btn--ghost" href="portal.html" data-link="portal">Client portal</a>
             <a class="btn btn--gold" href="book.html">Book</a>
+          </div>
+          <div class="theme" data-theme-control>
+            <button class="theme__button" type="button" data-theme-button aria-expanded="false" aria-controls="theme-panel" aria-label="Appearance: System">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <div class="theme__panel" id="theme-panel" data-theme-panel hidden>
+              <p class="theme__title" id="theme-panel-title">Appearance</p>
+              <div class="theme__options" role="radiogroup" aria-labelledby="theme-panel-title">
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="system" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>System</span>
+                </label>
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="light" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>Light</span>
+                </label>
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="dark" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>Dark</span>
+                </label>
+              </div>
+              <p class="theme__hint" data-theme-hint aria-live="polite">Follows your device setting.</p>
+            </div>
           </div>
           <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
             <span class="nav-toggle__lines" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -611,7 +643,7 @@
         <div class="cookie-banner__copy">
           <p class="eyebrow">Privacy</p>
           <h2 class="cookie-banner__title" id="cookie-banner-title">A note on cookies</h2>
-          <p class="cookie-banner__body">Strictly necessary storage runs this site. With your permission we also measure visits anonymously. Nothing optional loads until you choose.</p>
+          <p class="cookie-banner__body">Strictly necessary storage runs this site. With your permission we also use Microsoft Clarity and PostHog to understand how pages are used, with inputs masked. Nothing optional loads until you choose.</p>
           <p class="cookie-banner__meta"><a href="legal/cookies.html">Cookie policy</a> · <a href="legal/privacy.html#your-rights">Your rights</a></p>
         </div>
         <div class="cookie-banner__actions">
@@ -633,7 +665,7 @@
           <div class="cookie__row">
             <div class="cookie__copy">
               <h3 id="ck-necessary-title">Strictly necessary</h3>
-              <p id="ck-necessary-desc">Security, page delivery and remembering this choice. No tracking, no advertising.</p>
+              <p id="ck-necessary-desc">Security, page delivery, your light or dark appearance choice and this consent decision. No tracking, no advertising.</p>
             </div>
             <span class="cookie__always">Always on</span>
           </div>
@@ -653,7 +685,7 @@
           <div class="cookie__row">
             <div class="cookie__copy">
               <h3 id="ck-analytics-title">Analytics</h3>
-              <p id="ck-analytics-desc">Anonymous page counts, measured by us, so we know which work resonates. No advertising profiles.</p>
+              <p id="ck-analytics-desc">Page counts and anonymised session insights measured with Microsoft Clarity and PostHog, configured by us. Form inputs are masked, PostHog builds no person profiles for anonymous visitors and no advertising profiles are built.</p>
             </div>
             <label class="switch">
               <input type="checkbox" data-cookie="analytics" aria-labelledby="ck-analytics-title" aria-describedby="ck-analytics-desc">
@@ -683,7 +715,7 @@
           <button class="btn btn--outline" type="button" data-cookie-action="reject">Reject non-essential</button>
           <button class="btn btn--gold" type="button" data-cookie-action="save">Save preferences</button>
         </div>
-        <p class="cookie__meta">Policy version <span data-cookie-version>1.0</span> · <a href="legal/cookies.html">Read the cookie policy</a></p>
+        <p class="cookie__meta">Policy version <span data-cookie-version>1.1</span> · <a href="legal/cookies.html">Read the cookie policy</a></p>
       </div>
     </dialog>
 
@@ -691,6 +723,8 @@
       <p class="cookie-noscript">This site sets no optional cookies or trackers when JavaScript is disabled. The social journal is served by our own server and requires no cookies.</p>
     </noscript>
   <script src="assets/js/consent.js" defer></script>
+    <script src="assets/js/theme.js" defer></script>
+    <script src="assets/js/analytics.js" defer></script>
     <script src="assets/js/site.js" defer></script>
 </body>
 </html>

@@ -116,6 +116,23 @@ SYSLOG_TLS_REJECT=1
 default. Messages are RFC 5424 with structured data, so Splunk, Sentinel,
 QRadar, Wazuh, Graylog and rsyslog can parse them without custom regexes.
 
+## Optional analytics
+
+Microsoft Clarity and PostHog are off unless configured. Set any of the
+following in the environment file and restart:
+
+```ini
+CLARITY_PROJECT_ID=your-clarity-project-id
+POSTHOG_KEY=phc_your_public_project_key
+POSTHOG_HOST=https://us.i.posthog.com
+```
+
+Use `https://eu.i.posthog.com` for PostHog Cloud EU, or your own ingestion
+origin for a self-hosted PostHog. The server exposes the public identifiers at
+`/api/config`; the browser loads either vendor only after the visitor grants
+analytics consent, and the content security policy opens only the configured
+origins. Removing the values and restarting disables both again.
+
 ## Backups
 
 State is small and mostly regenerable:

@@ -4,13 +4,13 @@
   <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Cookie Policy — KOKO DID THAT</title>
-    <meta name="description" content="Every cookie and item of local storage this site uses, why it exists, how long it lasts and how to change your choice.">
+    <meta name="description" content="Every cookie and item of local storage this site uses — including Microsoft Clarity and PostHog — why it exists, how long it lasts and how to change your choice.">
     <link rel="canonical" href="https://kokodidthat.com/legal/cookies.html">
     <link rel="alternate" hreflang="en-AE" href="https://kokodidthat.com/legal/cookies.html">
     <link rel="alternate" hreflang="en" href="https://kokodidthat.com/legal/cookies.html">
     <link rel="alternate" hreflang="x-default" href="https://kokodidthat.com/legal/cookies.html">
-    <meta name="theme-color" content="#0D0D0D">
-    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0D0D0D" data-theme-color>
+    <meta name="color-scheme" content="dark light">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="author" content="KOKO DID THAT">
     <meta name="geo.region" content="AE-DU">
@@ -22,7 +22,7 @@
     <meta property="og:site_name" content="KOKO DID THAT">
     <meta property="og:locale" content="en_AE">
     <meta property="og:title" content="Cookie Policy — KOKO DID THAT">
-    <meta property="og:description" content="Every cookie and item of local storage this site uses, why it exists, how long it lasts and how to change your choice.">
+    <meta property="og:description" content="Every cookie and item of local storage this site uses — including Microsoft Clarity and PostHog — why it exists, how long it lasts and how to change your choice.">
     <meta property="og:url" content="https://kokodidthat.com/legal/cookies.html">
     <meta property="og:image" content="https://kokodidthat.com/assets/img/og-koko.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -33,19 +33,21 @@
     <meta name="twitter:site" content="@kokodidthat">
     <meta name="twitter:creator" content="@kokodidthat">
     <meta name="twitter:title" content="Cookie Policy — KOKO DID THAT">
-    <meta name="twitter:description" content="Every cookie and item of local storage this site uses, why it exists, how long it lasts and how to change your choice.">
+    <meta name="twitter:description" content="Every cookie and item of local storage this site uses — including Microsoft Clarity and PostHog — why it exists, how long it lasts and how to change your choice.">
     <meta name="twitter:image" content="https://kokodidthat.com/assets/img/og-koko.jpg">
 
     <link rel="icon" href="../assets/img/brand/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="../assets/img/brand/apple-touch-icon.png">
     <link rel="manifest" href="../site.webmanifest">
 
+    <script src="../assets/js/theme-init.js"></script>
     <link rel="preload" href="../assets/fonts/cormorant-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../assets/fonts/jakarta-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../assets/css/tokens.css">
     <link rel="stylesheet" href="../assets/css/base.css">
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
     <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -171,7 +173,7 @@
         "@id": "https://kokodidthat.com/legal/cookies.html#webpage",
         "url": "https://kokodidthat.com/legal/cookies.html",
         "name": "Cookie Policy — KOKO DID THAT",
-        "description": "Every cookie and item of local storage this site uses, why it exists, how long it lasts and how to change your choice.",
+        "description": "Every cookie and item of local storage this site uses — including Microsoft Clarity and PostHog — why it exists, how long it lasts and how to change your choice.",
         "isPartOf": {
           "@id": "https://kokodidthat.com/#website"
         },
@@ -198,7 +200,8 @@
       <div class="container">
         <nav class="nav" aria-label="Primary">
           <a class="brand" href="../index.html" aria-label="KOKO DID THAT — home">
-            <img src="../assets/img/brand/nav-dark.svg" alt="KOKO DID THAT" width="275" height="18">
+            <img class="brand__logo brand__logo--dark" src="../assets/img/brand/nav-dark.svg" alt="KOKO DID THAT" width="275" height="18">
+            <img class="brand__logo brand__logo--light" src="../assets/img/brand/nav-light.svg" alt="" width="275" height="18" aria-hidden="true">
           </a>
           <ul class="nav-links">
             <li><a href="../work.html" data-link="work">Work</a></li>
@@ -211,6 +214,35 @@
           <div class="nav-actions">
             <a class="btn btn--ghost" href="../portal.html" data-link="portal">Client portal</a>
             <a class="btn btn--gold" href="../book.html">Book</a>
+          </div>
+          <div class="theme" data-theme-control>
+            <button class="theme__button" type="button" data-theme-button aria-expanded="false" aria-controls="theme-panel" aria-label="Appearance: System">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <div class="theme__panel" id="theme-panel" data-theme-panel hidden>
+              <p class="theme__title" id="theme-panel-title">Appearance</p>
+              <div class="theme__options" role="radiogroup" aria-labelledby="theme-panel-title">
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="system" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>System</span>
+                </label>
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="light" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>Light</span>
+                </label>
+                <label class="theme__option">
+                  <input type="radio" name="kdt-theme" value="dark" data-theme-input>
+                  <span class="theme__dot" aria-hidden="true"></span>
+                  <span>Dark</span>
+                </label>
+              </div>
+              <p class="theme__hint" data-theme-hint aria-live="polite">Follows your device setting.</p>
+            </div>
           </div>
           <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
             <span class="nav-toggle__lines" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -246,11 +278,11 @@
               <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Cookies</span></nav>
               <p class="eyebrow">Legal</p>
               <h1>Cookie policy</h1>
-              <p class="doc__meta">Version 1.0 · Effective 10 December 2026</p>
+              <p class="doc__meta">Version 1.1 · Effective 11 December 2026</p>
             </header>
 
             <div class="doc__note">
-              <p><strong>The short version:</strong> this site sets no advertising cookies and no third-party scripts. We store your privacy choice, and — only if you allow it — a first-party analytics identifier and small preferences. You can change your mind at any time.</p>
+              <p><strong>The short version:</strong> this site sets no advertising cookies. We store your privacy choice and your light or dark appearance. Only if you allow analytics do we load Microsoft Clarity and PostHog, with form inputs masked. You can change your mind at any time.</p>
             </div>
 
             <div class="doc__body">
@@ -259,38 +291,49 @@
 
               <h2>2. Our approach</h2>
               <ul>
-                <li>No optional cookie or tracker is set before you make a choice.</li>
+                <li>No optional cookie, script or tracker is set before you make a choice.</li>
                 <li>“Reject non-essential” is offered on the first banner, at the same level as “Accept all”.</li>
                 <li>Nothing is pre-ticked. Silence is not consent.</li>
-                <li>We honour the Global Privacy Control (GPC) signal, and treat it as a rejection of analytics and marketing.</li>
+                <li>Analytics vendors load only after you allow analytics, and are switched off again when you withdraw it.</li>
+                <li>We honour the Global Privacy Control (GPC) signal and treat it as a rejection of analytics and marketing.</li>
                 <li>The social journal is fetched by our server. No Instagram, X or Facebook script runs on this site, so no social cookie is set.</li>
+                <li>Microsoft Clarity records interactions with form inputs masked. PostHog creates person profiles only for identified users, does not build advertising profiles, and the project is set to discard client IP addresses.</li>
               </ul>
 
               <h2>3. What we store</h2>
-              <table>
-                <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Category</th></tr></thead>
-                <tbody>
-                  <tr><td><code>kdt.consent.v1</code></td><td>Local storage</td><td>Remembers your privacy choice and the policy version you saw, so we do not ask again on every page.</td><td>12 months</td><td>Strictly necessary</td></tr>
-                  <tr><td><code>kdt.consent.log</code></td><td>Server record</td><td>A record of the choice, with a hashed IP address, kept as evidence of consent.</td><td>3 years</td><td>Strictly necessary</td></tr>
-                  <tr><td><code>kdt.prefs</code></td><td>Local storage</td><td>Remembers small interface choices such as reduced motion or a dismissed notice.</td><td>12 months</td><td>Preferences</td></tr>
-                  <tr><td><code>kdt_aid</code></td><td>First-party cookie</td><td>A random identifier used to count visits and understand which pages are read. Not used for advertising, not shared.</td><td>13 months</td><td>Analytics</td></tr>
-                  <tr><td><code>kdt_session</code></td><td>First-party cookie</td><td>Set only when the client portal opens, to keep a signed-in session secure. HttpOnly, Secure, SameSite=Lax.</td><td>Session</td><td>Strictly necessary</td></tr>
-                </tbody>
-              </table>
-              <p>No other cookies, pixels, beacons or fingerprinting techniques are used. There are no third-party cookies on this site.</p>
+              <p>The table lists every cookie and storage key this site can create, including those set by optional analytics vendors. Vendor keys appear only after you allow analytics.</p>
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Cookie and storage inventory">
+                <table>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Set by</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Category</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>kdt.consent.v1</code></td><td>This site</td><td>Remembers your privacy choice and the policy version you saw, so we do not ask again on every page.</td><td>12 months</td><td>Strictly necessary</td></tr>
+                    <tr><td><code>kdt.consent.log</code></td><td>This site (server)</td><td>A record of your choice with a hashed IP address, kept as evidence of consent.</td><td>3 years</td><td>Strictly necessary</td></tr>
+                    <tr><td><code>kdt.theme.v1</code></td><td>This site</td><td>Remembers whether you chose light, dark or system appearance. Set only when you use the appearance control.</td><td>Until cleared</td><td>Strictly necessary (functional)</td></tr>
+                    <tr><td><code>kdt.prefs</code></td><td>This site</td><td>Remembers small interface choices such as reduced motion or a dismissed notice.</td><td>12 months</td><td>Preferences</td></tr>
+                    <tr><td><code>kdt_aid</code></td><td>This site</td><td>A random first-party identifier used to count visits and understand which pages are read. Not used for advertising, not shared.</td><td>13 months</td><td>Analytics</td></tr>
+                    <tr><td><code>kdt_session</code></td><td>This site</td><td>Set only when the client portal opens, to keep a signed-in session secure. HttpOnly, Secure, SameSite=Lax.</td><td>Session</td><td>Strictly necessary</td></tr>
+                    <tr><td><code>_clck</code></td><td>Microsoft Clarity</td><td>Stores a unique identifier for the browser and the Clarity project, used to attribute sessions and measure engagement.</td><td>1 year</td><td>Analytics</td></tr>
+                    <tr><td><code>_clsk</code></td><td>Microsoft Clarity</td><td>Connects page views into a single session so we can understand how a visit moves through the site.</td><td>1 day</td><td>Analytics</td></tr>
+                    <tr><td><code>CLID</code>, <code>MUID</code></td><td>Microsoft</td><td>Microsoft identifiers used for Clarity’s own service operation, fraud prevention and aggregated measurement. Set on Microsoft domains when Clarity is active.</td><td>Up to 13 months</td><td>Analytics</td></tr>
+                    <tr><td><code>ph_&lt;project&gt;_posthog</code></td><td>PostHog</td><td>Distinguishes a browser across visits so we can measure page views and, where enabled, session replay with masked inputs.</td><td>1 year</td><td>Analytics</td></tr>
+                    <tr><td>PostHog local storage</td><td>PostHog</td><td>Stores the same distinct identifier, queue state and session metadata in local storage, which is more resilient to cookie blocking.</td><td>1 year</td><td>Analytics</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>No advertising pixels, cross-site retargeting or fingerprinting techniques are used. Analytics vendors are configured and hosted by us, and receive data only after consent.</p>
 
               <h2>4. What each category means</h2>
               <h3>Strictly necessary</h3>
-              <p>Required to deliver the page, keep it secure and remember your privacy choice. These cannot be switched off, because the site cannot work without them. They do not track you across other websites.</p>
+              <p>Required to deliver the page, keep it secure, remember your privacy choice and remember your appearance choice. These cannot be switched off, because the site cannot work without them. They do not track you across other websites.</p>
               <h3>Preferences</h3>
               <p>Remember small choices so the site feels familiar. Refusing them means you may need to set the same preference again on your next visit.</p>
               <h3>Analytics</h3>
-              <p>Anonymous page counts measured by us. We use them to see which work resonates and which pages need attention. No advertising profiles, no data sold, no cross-site tracking.</p>
+              <p>Page counts measured by our own server, plus Microsoft Clarity and PostHog, which help us understand how pages are read and where the experience can be improved. Clarity provides heatmaps and session insights; PostHog provides product analytics and optional session replay. Form inputs are masked, PostHog creates profiles only for identified users, and neither vendor is used for advertising or cross-site tracking. Both load only when this category is allowed.</p>
               <h3>Marketing</h3>
-              <p>Reserved for campaign measurement and, in future, social embeds. Off by default and not currently used.</p>
+              <p>Reserved for campaign measurement and, in future, social embeds. Off by default and not currently used. Clarity and PostHog are not used for marketing.</p>
 
               <h2>5. Changing your mind</h2>
-              <p>Use the <button class="linklike" type="button" data-cookie-open>cookie settings</button> control in the footer of any page. The dialog lets you accept all, reject non-essential or choose category by category, and it takes effect immediately. Withdrawing consent stops future collection; it does not affect processing that already happened.</p>
+              <p>Use the <button class="linklike" type="button" data-cookie-open>cookie settings</button> control in the footer of any page. The dialog lets you accept all, reject non-essential or choose category by category, and it takes effect immediately. Withdrawing analytics consent switches Clarity and PostHog off and clears their identifiers; it does not affect processing that already happened.</p>
               <p>You can also clear cookies and local storage in your browser settings, and block cookies for this site entirely. Blocking strictly necessary storage will not break the pages, but the site will ask for your privacy choice on every visit.</p>
 
               <h2>6. Global Privacy Control</h2>
@@ -375,7 +418,7 @@
         <div class="cookie-banner__copy">
           <p class="eyebrow">Privacy</p>
           <h2 class="cookie-banner__title" id="cookie-banner-title">A note on cookies</h2>
-          <p class="cookie-banner__body">Strictly necessary storage runs this site. With your permission we also measure visits anonymously. Nothing optional loads until you choose.</p>
+          <p class="cookie-banner__body">Strictly necessary storage runs this site. With your permission we also use Microsoft Clarity and PostHog to understand how pages are used, with inputs masked. Nothing optional loads until you choose.</p>
           <p class="cookie-banner__meta"><a href="../legal/cookies.html">Cookie policy</a> · <a href="../legal/privacy.html#your-rights">Your rights</a></p>
         </div>
         <div class="cookie-banner__actions">
@@ -397,7 +440,7 @@
           <div class="cookie__row">
             <div class="cookie__copy">
               <h3 id="ck-necessary-title">Strictly necessary</h3>
-              <p id="ck-necessary-desc">Security, page delivery and remembering this choice. No tracking, no advertising.</p>
+              <p id="ck-necessary-desc">Security, page delivery, your light or dark appearance choice and this consent decision. No tracking, no advertising.</p>
             </div>
             <span class="cookie__always">Always on</span>
           </div>
@@ -417,7 +460,7 @@
           <div class="cookie__row">
             <div class="cookie__copy">
               <h3 id="ck-analytics-title">Analytics</h3>
-              <p id="ck-analytics-desc">Anonymous page counts, measured by us, so we know which work resonates. No advertising profiles.</p>
+              <p id="ck-analytics-desc">Page counts and anonymised session insights measured with Microsoft Clarity and PostHog, configured by us. Form inputs are masked, PostHog builds no person profiles for anonymous visitors and no advertising profiles are built.</p>
             </div>
             <label class="switch">
               <input type="checkbox" data-cookie="analytics" aria-labelledby="ck-analytics-title" aria-describedby="ck-analytics-desc">
@@ -447,7 +490,7 @@
           <button class="btn btn--outline" type="button" data-cookie-action="reject">Reject non-essential</button>
           <button class="btn btn--gold" type="button" data-cookie-action="save">Save preferences</button>
         </div>
-        <p class="cookie__meta">Policy version <span data-cookie-version>1.0</span> · <a href="../legal/cookies.html">Read the cookie policy</a></p>
+        <p class="cookie__meta">Policy version <span data-cookie-version>1.1</span> · <a href="../legal/cookies.html">Read the cookie policy</a></p>
       </div>
     </dialog>
 
@@ -455,6 +498,8 @@
       <p class="cookie-noscript">This site sets no optional cookies or trackers when JavaScript is disabled. The social journal is served by our own server and requires no cookies.</p>
     </noscript>
   <script src="../assets/js/consent.js" defer></script>
+    <script src="../assets/js/theme.js" defer></script>
+    <script src="../assets/js/analytics.js" defer></script>
     <script src="../assets/js/site.js" defer></script>
 </body>
 </html>

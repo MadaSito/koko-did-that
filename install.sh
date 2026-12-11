@@ -263,6 +263,12 @@ TRUST_PROXY=1
 RATE_LIMIT=300
 IP_HASH_SALT=$salt
 ALLOWED_ORIGIN=$([ -n "$DOMAIN" ] && echo "https://$DOMAIN" || echo "")
+
+# Optional analytics. Leave blank to keep both vendors off. When set, they
+# load only after a visitor grants analytics consent.
+CLARITY_PROJECT_ID=
+POSTHOG_KEY=
+POSTHOG_HOST=https://us.i.posthog.com
 EOF
   fi
   chown root:"$APP_USER" "$CONFIG_DIR/koko.env"

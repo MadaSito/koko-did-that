@@ -17,6 +17,9 @@
  *   RATE_LIMIT        requests per minute per IP (default 240, 0 disables)
  *   IP_HASH_SALT      stable salt for pseudonymising IP addresses
  *   ALLOWED_ORIGIN    extra allowed origin for POSTs (comma separated)
+ *   CLARITY_PROJECT_ID  Microsoft Clarity project id (optional)
+ *   POSTHOG_KEY         PostHog project API key (optional, public by design)
+ *   POSTHOG_HOST        PostHog ingestion origin (default https://us.i.posthog.com)
  */
 
 "use strict";
@@ -45,6 +48,38 @@ const IP_SALT = process.env.IP_HASH_SALT || crypto.randomBytes(24).toString("hex
 const ALLOWED_ORIGINS = new Set(
   (process.env.ALLOWED_ORIGIN || "").split(",").map((value) => value.trim()).filter(Boolean)
 );
+
+/* Optional analytics vendors. Both are disabled unless a valid public
+   identifier is supplied, and neither is loaded before analytics consent. */
+const CLARITY_PROJECT_ID = /^[a-z0-9]{6,24}$/i.test(String(process.env.CLARITY_PROJECT_ID || "").trim())
+  ? String(process.env.CLARITY_PROJECT_ID).trim()
+  : "";
+const POSTHOG_KEY = /^phc_[A-Za-z0-9]{20,}$/.test(String(process.env.POSTHOG_KEY || "").trim())
+  ? String(process.env.POSTHOG_KEY).trim()
+  : "";
+
+function posthogHost(value) {
+  const raw = String(value || "https://us.i.posthog.com").trim();
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") throw new Error("https required");
+    return url.origin;
+  } catch (error) {
+    logger.warn("posthog_host_invalid", { value: raw.slice(0, 120) });
+    return "";
+  }
+}
+
+const POSTHOG_HOST = POSTHOG_KEY ? posthogHost(process.env.POSTHOG_HOST) : "";
+if (process.env.CLARITY_PROJECT_ID && !CLARITY_PROJECT_ID) {
+  logger.warn("clarity_project_id_invalid", { hint: "expected 6-24 letters or digits" });
+}
+if (process.env.POSTHOG_KEY && !POSTHOG_KEY) {
+  logger.warn("posthog_key_invalid", { hint: "expected a public key beginning phc_" });
+}
+if (POSTHOG_KEY && !POSTHOG_HOST) {
+  logger.warn("posthog_disabled", { reason: "no valid https host" });
+}
 
 let DATA_WRITABLE = true;
 try {
@@ -133,17 +168,41 @@ function securityHeaders(res, isHtml) {
   if (ENABLE_HSTS) {
     res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   }
+  const scriptSrc = ["'self'", `'nonce-${nonce}'`];
+  const connectSrc = ["'self'"];
+  const imgSrc = ["'self'", "data:", "https://pbs.twimg.com", "https://*.cdninstagram.com", "https://*.fbcdn.net"];
+  const workerSrc = ["'self'"];
+
+  if (CLARITY_PROJECT_ID) {
+    scriptSrc.push("https://*.clarity.ms");
+    connectSrc.push("https://*.clarity.ms", "https://c.bing.com");
+    imgSrc.push("https://*.clarity.ms", "https://c.bing.com");
+  }
+
+  if (POSTHOG_KEY && POSTHOG_HOST) {
+    scriptSrc.push(POSTHOG_HOST);
+    connectSrc.push(POSTHOG_HOST);
+    imgSrc.push(POSTHOG_HOST);
+    workerSrc.push("blob:");
+    if (/(^|\.)posthog\.com$/.test(new URL(POSTHOG_HOST).hostname)) {
+      scriptSrc.push("https://*.posthog.com");
+      connectSrc.push("https://*.posthog.com");
+      imgSrc.push("https://*.posthog.com");
+    }
+  }
+
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "img-src 'self' data: https://pbs.twimg.com https://*.cdninstagram.com https://*.fbcdn.net",
+    `img-src ${imgSrc.join(" ")}`,
     "font-src 'self'",
     "style-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
-    "connect-src 'self'",
+    `script-src ${scriptSrc.join(" ")}`,
+    `connect-src ${connectSrc.join(" ")}`,
+    `worker-src ${workerSrc.join(" ")}`,
     "manifest-src 'self'",
   ];
   if (ENABLE_HSTS) csp.push("upgrade-insecure-requests");
@@ -275,6 +334,18 @@ async function handleApi(req, res, urlPath, ip) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
 
+  if (urlPath === "/api/config" && (method === "GET" || method === "HEAD")) {
+    if (limited(ip, "config", 120, 60_000)) return sendJson(res, 429, { ok: false, message: "Too many requests." });
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return sendJson(res, 200, {
+      ok: true,
+      analytics: {
+        clarity: CLARITY_PROJECT_ID ? { id: CLARITY_PROJECT_ID } : null,
+        posthog: POSTHOG_KEY && POSTHOG_HOST ? { key: POSTHOG_KEY, host: POSTHOG_HOST } : null,
+      },
+    });
+  }
+
   if (urlPath === "/api/social" && (method === "GET" || method === "HEAD")) {
     if (limited(ip, "social", 90, 60_000)) return sendJson(res, 429, { ok: false, message: "Too many requests." });
     const feed = await social.getFeed();
@@ -288,7 +359,7 @@ async function handleApi(req, res, urlPath, ip) {
   }
 
   if (method !== "POST") {
-    res.setHeader("Allow", urlPath === "/api/social" ? "GET, HEAD" : "POST");
+    res.setHeader("Allow", urlPath === "/api/social" || urlPath === "/api/config" ? "GET, HEAD" : "POST");
     return sendJson(res, 405, { ok: false, message: "Method not allowed." });
   }
 

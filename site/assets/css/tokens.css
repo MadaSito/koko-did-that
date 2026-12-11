@@ -33,6 +33,24 @@
   --focus: #f2d98b;
   --overlay: rgb(13 13 13 / 0.72);
 
+  /* --- Surfaces and text (theme-aware) ---------------------------------- */
+  --surface: var(--c-obsidian);
+  --surface-2: var(--c-obsidian-2);
+  --surface-3: var(--c-obsidian-3);
+  --surface-warm: var(--c-champagne);
+  --surface-sand: var(--c-sand);
+  --text: var(--c-ivory);
+  --text-muted: var(--c-muted-dark);
+  --gold-ink: var(--c-gold);
+  --header-bg: rgb(13 13 13 / 0.58);
+  --header-bg-stuck: rgb(13 13 13 / 0.86);
+  --header-line: rgb(250 249 246 / 0.08);
+  --glass-bg: rgb(20 20 20 / 0.58);
+  --glass-bg-strong: rgb(16 16 16 / 0.86);
+  --glass-border: rgb(250 249 246 / 0.12);
+  --glass-highlight: rgb(255 255 255 / 0.16);
+  --glass-blur: 22px;
+
   /* --- Type ------------------------------------------------------------- */
   --font-display: "Cormorant Garamond", "Iowan Old Style", "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -90,6 +108,39 @@
   --shadow-lift: 0 40px 90px -40px rgb(0 0 0 / 0.7);
 
   color-scheme: dark;
+}
+
+/* Explicit light appearance ---------------------------------------------- */
+[data-theme="light"] {
+  --surface: #faf9f6;
+  --surface-2: #f3ece2;
+  --surface-3: #ffffff;
+  --surface-warm: #f5ebe0;
+  --surface-sand: #eadbc8;
+  --text: #17130f;
+  --text-muted: #5a5148;
+  --gold-ink: #7a5a24;
+  --rule: rgb(122 90 36 / 0.26);
+  --rule-strong: rgb(122 90 36 / 0.48);
+  --focus: #6f5119;
+  --overlay: rgb(250 249 246 / 0.82);
+  --header-bg: rgb(250 249 246 / 0.78);
+  --header-bg-stuck: rgb(250 249 246 / 0.94);
+  --header-line: rgb(23 19 15 / 0.1);
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --glass-bg-strong: rgb(255 255 255 / 0.88);
+  --glass-border: rgb(23 19 15 / 0.12);
+  --glass-highlight: rgb(255 255 255 / 0.85);
+  --shadow-soft: 0 24px 60px -32px rgb(23 19 15 / 0.22);
+  --shadow-lift: 0 40px 90px -40px rgb(23 19 15 / 0.3);
+  --bg: #faf9f6;
+  --bg-elev: #ffffff;
+  --bg-inset: #f3ece2;
+  --fg: #17130f;
+  --fg-muted: #5a5148;
+  --accent: #7a5a24;
+  --accent-ink: #faf9f6;
+  color-scheme: light;
 }
 
 /* Light editorial surfaces ------------------------------------------------ */

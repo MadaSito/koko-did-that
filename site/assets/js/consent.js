@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0";
+  var VERSION = "1.1";
   var KEY = "kdt.consent.v1";
   var COOKIE = "kdt_aid";
   var banner = document.getElementById("cookie-banner");

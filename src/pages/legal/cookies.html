@@ -1,7 +1,7 @@
 ---
 {
   "title": "Cookie Policy — KOKO DID THAT",
-  "description": "Every cookie and item of local storage this site uses, why it exists, how long it lasts and how to change your choice.",
+  "description": "Every cookie and item of local storage this site uses — including Microsoft Clarity and PostHog — why it exists, how long it lasts and how to change your choice.",
   "canonical": "/legal/cookies.html",
   "bodyClass": "page-legal",
   "nav": "",
@@ -14,11 +14,11 @@
           <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Cookies</span></nav>
           <p class="eyebrow">Legal</p>
           <h1>Cookie policy</h1>
-          <p class="doc__meta">Version 1.0 · Effective 10 December 2026</p>
+          <p class="doc__meta">Version 1.1 · Effective 11 December 2026</p>
         </header>
 
         <div class="doc__note">
-          <p><strong>The short version:</strong> this site sets no advertising cookies and no third-party scripts. We store your privacy choice, and — only if you allow it — a first-party analytics identifier and small preferences. You can change your mind at any time.</p>
+          <p><strong>The short version:</strong> this site sets no advertising cookies. We store your privacy choice and your light or dark appearance. Only if you allow analytics do we load Microsoft Clarity and PostHog, with form inputs masked. You can change your mind at any time.</p>
         </div>
 
         <div class="doc__body">
@@ -27,38 +27,49 @@
 
           <h2>2. Our approach</h2>
           <ul>
-            <li>No optional cookie or tracker is set before you make a choice.</li>
+            <li>No optional cookie, script or tracker is set before you make a choice.</li>
             <li>“Reject non-essential” is offered on the first banner, at the same level as “Accept all”.</li>
             <li>Nothing is pre-ticked. Silence is not consent.</li>
-            <li>We honour the Global Privacy Control (GPC) signal, and treat it as a rejection of analytics and marketing.</li>
+            <li>Analytics vendors load only after you allow analytics, and are switched off again when you withdraw it.</li>
+            <li>We honour the Global Privacy Control (GPC) signal and treat it as a rejection of analytics and marketing.</li>
             <li>The social journal is fetched by our server. No Instagram, X or Facebook script runs on this site, so no social cookie is set.</li>
+            <li>Microsoft Clarity records interactions with form inputs masked. PostHog creates person profiles only for identified users, does not build advertising profiles, and the project is set to discard client IP addresses.</li>
           </ul>
 
           <h2>3. What we store</h2>
-          <table>
-            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Category</th></tr></thead>
-            <tbody>
-              <tr><td><code>kdt.consent.v1</code></td><td>Local storage</td><td>Remembers your privacy choice and the policy version you saw, so we do not ask again on every page.</td><td>12 months</td><td>Strictly necessary</td></tr>
-              <tr><td><code>kdt.consent.log</code></td><td>Server record</td><td>A record of the choice, with a hashed IP address, kept as evidence of consent.</td><td>3 years</td><td>Strictly necessary</td></tr>
-              <tr><td><code>kdt.prefs</code></td><td>Local storage</td><td>Remembers small interface choices such as reduced motion or a dismissed notice.</td><td>12 months</td><td>Preferences</td></tr>
-              <tr><td><code>kdt_aid</code></td><td>First-party cookie</td><td>A random identifier used to count visits and understand which pages are read. Not used for advertising, not shared.</td><td>13 months</td><td>Analytics</td></tr>
-              <tr><td><code>kdt_session</code></td><td>First-party cookie</td><td>Set only when the client portal opens, to keep a signed-in session secure. HttpOnly, Secure, SameSite=Lax.</td><td>Session</td><td>Strictly necessary</td></tr>
-            </tbody>
-          </table>
-          <p>No other cookies, pixels, beacons or fingerprinting techniques are used. There are no third-party cookies on this site.</p>
+          <p>The table lists every cookie and storage key this site can create, including those set by optional analytics vendors. Vendor keys appear only after you allow analytics.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Cookie and storage inventory">
+            <table>
+              <thead><tr><th scope="col">Name</th><th scope="col">Set by</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Category</th></tr></thead>
+              <tbody>
+                <tr><td><code>kdt.consent.v1</code></td><td>This site</td><td>Remembers your privacy choice and the policy version you saw, so we do not ask again on every page.</td><td>12 months</td><td>Strictly necessary</td></tr>
+                <tr><td><code>kdt.consent.log</code></td><td>This site (server)</td><td>A record of your choice with a hashed IP address, kept as evidence of consent.</td><td>3 years</td><td>Strictly necessary</td></tr>
+                <tr><td><code>kdt.theme.v1</code></td><td>This site</td><td>Remembers whether you chose light, dark or system appearance. Set only when you use the appearance control.</td><td>Until cleared</td><td>Strictly necessary (functional)</td></tr>
+                <tr><td><code>kdt.prefs</code></td><td>This site</td><td>Remembers small interface choices such as reduced motion or a dismissed notice.</td><td>12 months</td><td>Preferences</td></tr>
+                <tr><td><code>kdt_aid</code></td><td>This site</td><td>A random first-party identifier used to count visits and understand which pages are read. Not used for advertising, not shared.</td><td>13 months</td><td>Analytics</td></tr>
+                <tr><td><code>kdt_session</code></td><td>This site</td><td>Set only when the client portal opens, to keep a signed-in session secure. HttpOnly, Secure, SameSite=Lax.</td><td>Session</td><td>Strictly necessary</td></tr>
+                <tr><td><code>_clck</code></td><td>Microsoft Clarity</td><td>Stores a unique identifier for the browser and the Clarity project, used to attribute sessions and measure engagement.</td><td>1 year</td><td>Analytics</td></tr>
+                <tr><td><code>_clsk</code></td><td>Microsoft Clarity</td><td>Connects page views into a single session so we can understand how a visit moves through the site.</td><td>1 day</td><td>Analytics</td></tr>
+                <tr><td><code>CLID</code>, <code>MUID</code></td><td>Microsoft</td><td>Microsoft identifiers used for Clarity’s own service operation, fraud prevention and aggregated measurement. Set on Microsoft domains when Clarity is active.</td><td>Up to 13 months</td><td>Analytics</td></tr>
+                <tr><td><code>ph_&lt;project&gt;_posthog</code></td><td>PostHog</td><td>Distinguishes a browser across visits so we can measure page views and, where enabled, session replay with masked inputs.</td><td>1 year</td><td>Analytics</td></tr>
+                <tr><td>PostHog local storage</td><td>PostHog</td><td>Stores the same distinct identifier, queue state and session metadata in local storage, which is more resilient to cookie blocking.</td><td>1 year</td><td>Analytics</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>No advertising pixels, cross-site retargeting or fingerprinting techniques are used. Analytics vendors are configured and hosted by us, and receive data only after consent.</p>
 
           <h2>4. What each category means</h2>
           <h3>Strictly necessary</h3>
-          <p>Required to deliver the page, keep it secure and remember your privacy choice. These cannot be switched off, because the site cannot work without them. They do not track you across other websites.</p>
+          <p>Required to deliver the page, keep it secure, remember your privacy choice and remember your appearance choice. These cannot be switched off, because the site cannot work without them. They do not track you across other websites.</p>
           <h3>Preferences</h3>
           <p>Remember small choices so the site feels familiar. Refusing them means you may need to set the same preference again on your next visit.</p>
           <h3>Analytics</h3>
-          <p>Anonymous page counts measured by us. We use them to see which work resonates and which pages need attention. No advertising profiles, no data sold, no cross-site tracking.</p>
+          <p>Page counts measured by our own server, plus Microsoft Clarity and PostHog, which help us understand how pages are read and where the experience can be improved. Clarity provides heatmaps and session insights; PostHog provides product analytics and optional session replay. Form inputs are masked, PostHog creates profiles only for identified users, and neither vendor is used for advertising or cross-site tracking. Both load only when this category is allowed.</p>
           <h3>Marketing</h3>
-          <p>Reserved for campaign measurement and, in future, social embeds. Off by default and not currently used.</p>
+          <p>Reserved for campaign measurement and, in future, social embeds. Off by default and not currently used. Clarity and PostHog are not used for marketing.</p>
 
           <h2>5. Changing your mind</h2>
-          <p>Use the <button class="linklike" type="button" data-cookie-open>cookie settings</button> control in the footer of any page. The dialog lets you accept all, reject non-essential or choose category by category, and it takes effect immediately. Withdrawing consent stops future collection; it does not affect processing that already happened.</p>
+          <p>Use the <button class="linklike" type="button" data-cookie-open>cookie settings</button> control in the footer of any page. The dialog lets you accept all, reject non-essential or choose category by category, and it takes effect immediately. Withdrawing analytics consent switches Clarity and PostHog off and clears their identifiers; it does not affect processing that already happened.</p>
           <p>You can also clear cookies and local storage in your browser settings, and block cookies for this site entirely. Blocking strictly necessary storage will not break the pages, but the site will ask for your privacy choice on every visit.</p>
 
           <h2>6. Global Privacy Control</h2>
