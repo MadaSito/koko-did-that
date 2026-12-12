@@ -33,7 +33,7 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "tsx": "4.23.15",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
   "description": "KOKO DID THAT client and atelier portal — self-hosted, local MFA, audit centre and consent-gated analytics."
