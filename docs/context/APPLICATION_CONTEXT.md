@@ -165,7 +165,7 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 - Contrast verified by `scripts/check-contrast.js` (15 token pairs across both themes, all ≥ 4.5:1; gold text on light uses `#7A5A24`).
 - `scripts/check-a11y.js` scans 20 pages for missing alt text, unlabelled controls, duplicate ids, inline styles and heading order.
 - axe-core 4.10.2 runs across 15 marketing pages × 2 themes × 1440/390 px, plus the appearance panel, with 0 violations. Reflow is checked from 320 px.
-- The portal accessibility suite adds nine public account and booking routes at 320/768/1440 px and eight admin growth screens at 320/1440 px, all at zero violations with no horizontal overflow. Admin tables are focusable scroll regions so keyboard users can reach every column at narrow widths.
+- The portal accessibility suite adds nine public account and booking routes at 320/768/1440 px and all admin growth screens, including Catalog, Users & identity, Storage & backups and Integrations, at 320/1440 px. The v1.2 run reports 80 passed and 1 skipped, zero axe violations and no horizontal overflow. Admin tables are focusable scroll regions so keyboard users can reach every column at narrow widths.
 - **axe-core 4.10.2 reports zero violations** on all 15 production pages at 1440 px and 390 px, plus the consent dialog, mobile menu and lightbox states.
 - Reduced motion, 200% zoom, reflow at 320 px and no page-level horizontal scroll at 390/768/1024/1440.
 

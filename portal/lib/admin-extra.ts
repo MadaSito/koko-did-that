@@ -8,7 +8,7 @@ import { config } from './config';
 import { exportBackup } from './backup';
 import { nextBackupRun, prunePlan } from './backup-schedule';
 import { sendEmail } from './email';
-import { ALLOWED_EVENTS, assertPublicHttpsUrl, emitEvent, encryptWebhookSecret, newWebhookSecret, sendTestWebhook } from './webhooks';
+import { ALLOWED_EVENTS, assertPublicHttpsUrl, emitEvent, encryptWebhookSecret, newWebhookSecret, redeliverWebhook, sendTestWebhook } from './webhooks';
 import { STORAGE_PROVIDERS, decodeStorageConfig, encodeStorageConfig, mergeStorageConfig, publicStorageConfig, storageValidation, testStorage, uploadToDefaultStorage, uploadToStorage, type StorageConfig, type StorageProvider } from './storage';
 import { logError } from './logger';
 
@@ -406,6 +406,12 @@ export async function adminExtraAction(client: PoolClient, auth: Auth, context: 
    admin(auth); const id = uuid().parse(d.id);
    const result = await sendTestWebhook(client,t,id);
    await audit(client,auth,context,'webhook.test_delivery',`webhook:${id}`,{ ok:result.ok,status:result.status }); return response({ ok:result.ok,status:result.status,error:result.error });
+  }
+  case 'webhook.redeliver': {
+   admin(auth); const id = uuid().parse(d.id);
+   const result = await redeliverWebhook(client,t,id);
+   await audit(client,auth,context,'webhook.delivery_resent',`webhook_delivery:${id}`,{ ok:result.ok,status:result.status,newDeliveryId:result.deliveryId });
+   return response({ ok:result.ok,status:result.status,error:result.error,deliveryId:result.deliveryId });
   }
   case 'apiclient.create': {
    admin(auth);

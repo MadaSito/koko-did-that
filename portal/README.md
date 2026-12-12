@@ -50,7 +50,7 @@ The public `/demo` workspace uses synthetic Dubai atelier records and cannot mak
 - **Users & identity**: create local users with a generated or manual password, role, forced password change and one-time authenticator secret. Generate invite or reset links, reset passwords, revoke sessions, disable or delete accounts, and switch a user between local, Entra ID, Google, OIDC or SAML. At least one active administrator is enforced.
 - **Single sign-on**: enable Microsoft Entra ID, Google or generic OIDC in the admin screen, authorise email domains and a default role, then copy the callback URL into the provider. Staff sign-in lists only enabled providers. Local accounts keep mandatory TOTP; federated accounts cannot sign in with a local password.
 - **Email**: configure independent primary and secondary transports, each SMTP or Microsoft Graph. Failover is automatic. The Communications → Transports tab shows status and sends a test message.
-- **Integrations**: outbound webhooks are HTTPS-only, DNS-checked against private addresses, signed with HMAC-SHA256, retried with backoff and recorded with delivery history. Inbound API keys are hashed, scoped, expiring and rate-limited.
+- **Integrations**: outbound webhooks are HTTPS-only, DNS-checked against private addresses, signed with HMAC-SHA256, retried with backoff and recorded with delivery history, a success-rate summary and manual resend of failed deliveries. Inbound API keys are hashed, scoped, expiring and limited to 100 requests per minute; the current endpoints expose catalog, orders and customers by scope.
 
 Provider credentials, DNS and outbound network access are deployment responsibilities. No provider credential is shipped in this repository.
 

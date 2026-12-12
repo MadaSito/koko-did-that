@@ -93,6 +93,19 @@ export async function sendTestWebhook(client: PoolClient, tenantId: string, endp
  return result;
 }
 
+export async function redeliverWebhook(client: PoolClient, tenantId: string, deliveryId: string): Promise<{ ok: boolean; status: number | null; error: string; deliveryId: string }> {
+ const row = (await client.query(`SELECT d.id,d.event,d.payload,d.status,e.id AS endpoint_id,e.url,e.secret_enc,e.name
+  FROM aegis.webhook_deliveries d JOIN aegis.webhook_endpoints e ON e.id=d.endpoint_id AND e.tenant_id=d.tenant_id
+  WHERE d.id=$1 AND d.tenant_id=$2`,[deliveryId,tenantId])).rows[0];
+ if (!row) throw new ApiError(404,'Webhook delivery not found');
+ if (row.status !== 'failed') throw new ApiError(400,'Only failed deliveries can be resent');
+ const id = randomUUID();
+ await client.query('INSERT INTO aegis.webhook_deliveries(id,tenant_id,endpoint_id,event,payload,status,attempts) VALUES($1,$2,$3,$4,$5,\'pending\',0)',[id,tenantId,row.endpoint_id,row.event,row.payload]);
+ const result = await deliverOnce({ id: row.endpoint_id,url:row.url,secretEnc:row.secret_enc,name:row.name },id,row.event,JSON.stringify(row.payload));
+ await client.query('UPDATE aegis.webhook_deliveries SET status=$1,attempts=1,response_status=$2,response_excerpt=$3,last_error=$4,delivered_at=CASE WHEN $1=\'success\' THEN clock_timestamp() ELSE NULL END WHERE id=$5 AND tenant_id=$6',[result.ok?'success':'failed',result.status,result.excerpt,result.error,id,tenantId]);
+ return { ...result, deliveryId: id };
+}
+
 export async function processWebhookRetries(client: PoolClient): Promise<number> {
  const rows = (await client.query("SELECT d.id,d.tenant_id,d.endpoint_id,d.event,d.payload,d.attempts,e.url,e.secret_enc,e.name FROM aegis.webhook_deliveries d JOIN aegis.webhook_endpoints e ON e.id=d.endpoint_id AND e.tenant_id=d.tenant_id WHERE d.status='pending' AND d.attempts>0 AND d.attempts<5 AND d.next_retry_at<=clock_timestamp() ORDER BY d.next_retry_at LIMIT 50")).rows;
  for (const row of rows) await runDelivery(client,row,{ id: row.endpoint_id,url:row.url,secret_enc:row.secret_enc,name:row.name });

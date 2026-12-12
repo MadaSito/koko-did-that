@@ -56,7 +56,7 @@ SAML was treated differently from OIDC. Storing SAML metadata without verifying 
 | Federation | `lib/federation.ts`: Entra/Google/OIDC authorization code, PKCE, state, nonce, JWKS RS256, issuer/audience checks, domain-gated provisioning, encrypted secrets. |
 | Email | `lib/email.ts`: primary/secondary `email_transports`, SMTP and Graph, failover, test sends, legacy fallback. |
 | Webhooks | `lib/webhooks.ts`: HTTPS-only SSRF defence, DNS checks, HMAC signature, retries with backoff, delivery log, rotation and test delivery. |
-| Inbound API | `lib/integration-api.ts`: hashed bearer keys, scopes, expiry, rate limits, request log, catalog/orders endpoints. |
+| Inbound API | `lib/integration-api.ts`: hashed bearer keys, scopes, expiry, rate limits, request log, catalog/orders/customers endpoints and order-status updates. |
 | Navigation | New workspace views for Catalog, Users & identity, Storage & backups and Integrations; Transports tab in Communications; staff SSO buttons and `/workspace/reset-password`. |
 | Styling | New catalog, provider, credential and event styles with 320 px/380 px/640 px/900 px rules and WCAG-AA contrast corrections. |
 | Tests | 10 new unit tests (82 total), extended growth integration for categories/media, user lifecycle, transports, webhooks and API clients. |
@@ -92,6 +92,9 @@ SAML was treated differently from OIDC. Storing SAML metadata without verifying 
 | Failed SSO callbacks returned raw JSON instead of returning to the login screen | Federation errors now redirect to `/login` with a safe message; `AuthFlow` displays it and removes the query string. |
 | Catalog images lived only in PostgreSQL, so a configured cloud provider was bypassed | New uploads are mirrored to the default storage connection with a tenant-scoped key and fall back to the database asset when no provider is configured. |
 | Catalog header squeezed its description and clipped “New item” at 320 px | Added a catalog-specific wrapping header rule; verified no horizontal overflow at 320 px and retained the desktop layout. |
+| The `customers:read` API scope had no endpoint | Added `GET /api/v1/integrations/customers`, allowlisted the route and covered it in the integration suite. |
+| Every inbound API request returned 429 because the rate-limit key was not a 64-character hash and the requested 120/min exceeded the hardened function cap | Hashed the client key with SHA-256 and aligned the limit to 100 requests per minute; the integration suite now makes a successful bearer-authenticated request. |
+| Failed webhook deliveries could only be retried by the background scheduler | Added a tenant-scoped manual resend action that creates a new delivery record, preserves the original attempt history, re-checks SSRF at send time and audits the resend; the delivery dashboard now shows a success rate and a Resend control on failed rows. |
 
 ---
 
@@ -103,7 +106,7 @@ SAML was treated differently from OIDC. Storing SAML metadata without verifying 
 | `pnpm test` | 82 tests passed (72 existing + 10 new) |
 | Fresh database migration 001–005 | Passed on PostgreSQL 17 |
 | Legacy integration suite | Passed: MFA bootstrap/login, replay/TTL/attempt limits, CSRF, role gates, RLS, append-only audit, bans, revocation, rate limits |
-| Growth integration suite | Passed, including categories/media, user lifecycle, encrypted SMTP, webhook rotation and API clients |
+| Growth integration suite | Passed, including categories/media, user lifecycle, encrypted SMTP, webhook rotation, API clients, the customers endpoint and the resend guard |
 | `pnpm build` | Passed after the final lifecycle, SSO, image and responsive fixes; `/workspace/reset-password` present in the route manifest |
 | Accessibility | 80 passed, 1 skipped; public routes and all admin views, including Catalog, Storage, Users and Integrations, at 320 px and 1440 px |
 | Visual responsiveness | Desktop and 320 px catalog screenshots reviewed; `scrollWidth` equals the viewport at 320 px |

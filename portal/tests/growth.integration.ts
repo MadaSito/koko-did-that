@@ -30,8 +30,8 @@ async function main() {
   try {
     await admin.query('TRUNCATE aegis.tenants,aegis.challenges,aegis.auth_rate_limits CASCADE');
     const origin = process.env.APP_ORIGIN!, proxy = process.env.TRUSTED_PROXY_SECRET!;
-    const call = async (path: string, method = 'GET', payload?: unknown, cookie?: string, csrf?: string, ip = '192.0.2.50') => {
-      const headers: Record<string, string> = { 'x-aegis-proxy-token': proxy, 'x-aegis-client-ip': ip };
+    const call = async (path: string, method = 'GET', payload?: unknown, cookie?: string, csrf?: string, ip = '192.0.2.50', extraHeaders: Record<string, string> = {}) => {
+      const headers: Record<string, string> = { 'x-aegis-proxy-token': proxy, 'x-aegis-client-ip': ip, ...extraHeaders };
       if (method !== 'GET') headers.origin = origin;
       if (payload !== undefined) headers['content-type'] = 'application/json';
       if (cookie) headers.cookie = cookie;
@@ -209,12 +209,16 @@ async function main() {
     assert.equal(rotated.response.status, 200, JSON.stringify(rotated.data));
     assert.notEqual(rotated.data.secret, hook.data.secret);
     assert.equal((await call('admin', 'POST', { action: 'webhook.delete', data: { id: hook.data.id } }, staffCookie, csrf)).response.status, 200);
-    const apiClient = await call('admin', 'POST', { action: 'apiclient.create', data: { name: 'Reporting', scopes: ['catalog:read', 'orders:read'], expiresAt: null } }, staffCookie, csrf);
+    const apiClient = await call('admin', 'POST', { action: 'apiclient.create', data: { name: 'Reporting', scopes: ['catalog:read', 'orders:read', 'customers:read'], expiresAt: null } }, staffCookie, csrf);
     assert.equal(apiClient.response.status, 201, JSON.stringify(apiClient.data));
     assert.match(apiClient.data.key, /^kdt_live_/);
     const apiRow = (await admin.query('SELECT key_hash,key_prefix FROM aegis.api_clients WHERE tenant_id=$1 AND name=$2', [tenantId, 'Reporting'])).rows[0];
     assert.equal(apiRow.key_hash.length, 64);
     assert.notEqual(apiRow.key_hash, apiClient.data.key);
+    const apiCustomers = await call('integrations/customers', 'GET', undefined, undefined, undefined, '192.0.2.51', { authorization: `Bearer ${apiClient.data.key}` });
+    assert.equal(apiCustomers.response.status, 200, JSON.stringify(apiCustomers.data));
+    assert.ok(apiCustomers.data.customers.some((entry: { email: string }) => entry.email === 'layla@example.test'));
+    assert.equal((await call('admin', 'POST', { action: 'webhook.redeliver', data: { id: randomUUID() } }, staffCookie, csrf)).response.status, 404);
 
     // Encrypted backup export and a non-destructive dry-run import.
     const backup = await call('admin', 'POST', { action: 'backup.export', data: { passphrase: 'correct horse battery staple', note: 'Growth integration' } }, staffCookie, csrf);

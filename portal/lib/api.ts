@@ -33,7 +33,7 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
   'GET public/config','GET public/availability','POST public/bookings','GET public/booking','POST public/cart/quote','POST public/orders','GET public/order','GET public/quote','POST public/quote/accept','GET public/payment','POST public/receipt/email','GET public/receipt',
   'POST public/payments/stripe/webhook','POST public/payments/ziina/webhook',
   'POST customer/signup','POST customer/login','POST customer/logout','GET customer/session','GET customer/dashboard','PATCH customer/profile','POST customer/verify-email','POST customer/password-reset/request','POST customer/password-reset/confirm',
-  'POST admin','GET auth/sso/providers','GET auth/sso/start','GET auth/sso/callback','POST auth/password-reset','GET integrations/catalog','GET integrations/orders','POST integrations/orders/status',
+  'POST admin','GET auth/sso/providers','GET auth/sso/start','GET auth/sso/callback','POST auth/password-reset','GET integrations/catalog','GET integrations/orders','GET integrations/customers','POST integrations/orders/status',
  ]);
  const dynamicMedia=method==='GET' && /^media\/[\da-f-]{36}$/i.test(path);
  const dynamicDelete=method==='DELETE' && /^security\/(bans|sessions)\/[\da-f-]{36}$/i.test(path);

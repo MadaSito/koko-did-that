@@ -16,7 +16,7 @@ async function authenticate(context: RequestContext, scope: string): Promise<Api
  if (!row || !row.active || (row.expires_at && new Date(row.expires_at) < new Date())) throw new ApiError(401,'A valid API key is required');
  const scopes = Array.isArray(row.scopes) ? row.scopes as string[] : [];
  if (!scopes.includes(scope)) throw new ApiError(403,'This API key does not include the required scope');
- const allowed = await database().query('SELECT aegis.rate_limit($1,120,60) AS allowed',[`api:${row.client_id}`]);
+ const allowed = await database().query('SELECT aegis.rate_limit($1,100,60) AS allowed',[tokenHash(`api:${row.client_id}`)]);
  if (!allowed.rows[0]?.allowed) throw new ApiError(429,'API rate limit exceeded');
  return { tenantId: row.tenant_id, clientId: row.client_id, scopes };
 }
@@ -40,6 +40,10 @@ export async function integrationApi(context: RequestContext, path: string): Pro
  if (path === 'integrations/orders') return execute(context,'orders:read',async (client,auth) => {
   const orders = (await client.query('SELECT id,number,status,currency,total_cents AS "totalCents",customer_email AS "customerEmail",created_at AS "createdAt" FROM aegis.orders WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 100',[auth.tenantId])).rows;
   return response({ orders });
+ });
+ if (path === 'integrations/customers') return execute(context,'customers:read',async (client,auth) => {
+  const customers = (await client.query('SELECT id,name,email,phone,created_at AS "createdAt" FROM aegis.customers WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 100',[auth.tenantId])).rows;
+  return response({ customers });
  });
  if (path === 'integrations/orders/status') return execute(context,'orders:write',async (client,auth) => {
   const input = await body(context.request,z.object({ orderId:z.uuid(), status:z.string().trim().min(2).max(40), note:z.string().trim().max(300).default('') }).strict());
