@@ -67,6 +67,8 @@ The repository now includes a separate, self-hosted **KOKO DID THAT client and a
 | **Deployment** | Docker Compose, VPS/systemd or Hostinger Node |
 | **Portal guide** | [`portal/README.md`](portal/README.md) |
 
+**Live portal demo:** [3001-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer/demo](https://3001-i03idy1edta655la9q8gw-47eeb33e.sg2.manus.computer/demo) — synthetic Dubai atelier data, no database, no analytics identifiers.
+
 The portal is a distinct application with its own dependency tree and release cadence. It does not add a runtime dependency to the marketing site, and it does not use Manus OAuth or Manus-hosted services.
 
 ---
