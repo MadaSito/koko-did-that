@@ -80,8 +80,8 @@ async function main():Promise<void> {
   assert.equal((await call('security/bans','POST',{cidr:'203.0.113.0/24',reason:'Role test',durationHours:1},cookie,csrf)).response.status,403);
   await admin.query("UPDATE aegis.users SET role='security' WHERE id=$1",[user.id]);assert.equal((await call('audit','GET',undefined,cookie)).response.status,200);assert.equal((await call('brand','PATCH',colors,cookie,csrf)).response.status,403);await admin.query("UPDATE aegis.users SET role='admin' WHERE id=$1",[user.id]);
   // App role has no unscoped tenant reads and cannot update/delete/truncate audit rows.
-  for(const table of ['tenants','users','sessions','challenges','audit_events','bans','brand_settings','services','customers','appointments','invoices','identity_providers','integrations','releases'])assert.equal((await database().query(`SELECT count(*) FROM aegis.${table}`)).rows[0].count,'0');
-  assert.equal((await transaction(randomUUID(),async c=>(await c.query('SELECT count(*) FROM aegis.users')).rows[0].count)),'0');
+  for(const table of ['tenants','users','sessions','challenges','audit_events','bans','brand_settings','services','customers','appointments','invoices','identity_providers','integrations','releases'])assert.equal((await database().query(`SELECT count(*) FROM aegis.${table}`)).rows[0].count,0);
+  assert.equal((await transaction(randomUUID(),async c=>(await c.query('SELECT count(*) FROM aegis.users')).rows[0].count)),0);
   for(const sql of ['UPDATE aegis.audit_events SET action=$1','DELETE FROM aegis.audit_events WHERE action=$1'])await assert.rejects(transaction(user.tenantId,c=>c.query(sql,['tamper'])),/permission denied/);
   await assert.rejects(database().query('TRUNCATE aegis.audit_events'),/permission denied/);
   await assert.rejects(transaction(randomUUID(),c=>c.query('INSERT INTO aegis.services(id,tenant_id,name,duration_minutes,price_cents) VALUES($1,$2,$3,$4,$5)',[randomUUID(),user.tenantId,'Cross tenant injection',30,100])),/row-level security/);

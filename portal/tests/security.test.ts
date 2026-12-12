@@ -157,7 +157,7 @@ describe('redacted failure diagnostics',()=>{
  it('keeps successful health conditional on role and ingress-policy readiness without a failure log',async()=>{
   env();const logs=captureConsole(),mocks=mockDatabase(),values=[...sensitiveValues(),requestMarker];
   const result=await handleApi(healthRequest()),text=await result.text();assertRedacted(text,values);
-  expect(result.status).toBe(200);expect(text===JSON.stringify({status:'ok',database:'ready',phase:1})).toBe(true);
+  expect(result.status).toBe(200);expect(text===JSON.stringify({status:'ok',database:'ready',phase:2,features:['customer_accounts','booking','quotes','orders','payments','email','backups','i18n']})).toBe(true);
   expect(mocks.role).toHaveBeenCalledOnce();expect(mocks.query).toHaveBeenCalledOnce();
   expect(mocks.role.mock.invocationCallOrder[0]).toBeLessThan(mocks.query.mock.invocationCallOrder[0]);
   const captured=logs(values);expect(captured.length).toBe(1);expect(captured[0].level).toBe('log');

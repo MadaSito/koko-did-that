@@ -90,8 +90,37 @@ test('analytics vendors are not contacted before an affirmative choice', async (
 
 test('public analytics configuration fails closed when no identifiers are set', async ({ request }) => {
   const response = await request.get('/api/v1/public/config');
-  expect(response.ok()).toBe(true);
-  const body = await response.json();
-  expect(body.analytics).toEqual({ ga4: null, clarity: null, posthog: null });
   expect(response.headers()['cache-control']).toBe('no-store');
+  const body = await response.json();
+  if (response.status() === 503) {
+    // Without a database the endpoint must fail closed rather than expose vendor IDs.
+    expect(body.error).toBe('Service unavailable');
+    return;
+  }
+  expect(response.ok()).toBe(true);
+  expect(body.analytics).toEqual({ ga4: null, clarity: null, posthog: null });
 });
+
+for (const route of ['/signin', '/signup', '/book', '/order', '/account', '/forgot-password', '/reset-password', '/verify-email', '/payment/return']) {
+  for (const size of [sizes[0], sizes[2], sizes[4]]) {
+    test(`${route}: ${size.name} WCAG AA and no horizontal overflow`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(route);
+      await expect(page.locator('#main-content')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await scan(page);
+    });
+  }
+}
+
+for (const view of ['quotes', 'orders', 'booking', 'commerce', 'communications', 'experience', 'announcements', 'backups']) {
+  for (const size of [sizes[0], sizes[4]]) {
+    test(`/demo?view=${view}: ${size.name} WCAG AA and no horizontal overflow`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(`/demo?view=${view}`);
+      await expect(page.locator('#main-content')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await scan(page);
+    });
+  }
+}
