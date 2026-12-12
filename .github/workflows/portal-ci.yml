@@ -59,7 +59,9 @@ jobs:
 
   accessibility:
     name: Playwright and axe
-    runs-on: ubuntu-latest
+    # Playwright 1.57 does not support ubuntu26.04, which ubuntu-latest
+    # currently resolves to. Pin the supported LTS image explicitly.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
