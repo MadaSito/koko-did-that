@@ -3,7 +3,7 @@
 **Date:** 12 December 2026
 **Deliverable:** KOKO DID THAT client portal v1.1.0
 **Branch:** `feat/portal-growth`
-**Status:** Implementation and verification complete; release commit pending
+**Status:** Released as portal v1.1.0, verified by CI and merged to `main`
 
 ---
 
@@ -156,7 +156,8 @@ Docker, live Stripe/Ziina charges, real SMTP/Graph delivery, a production Postgr
 
 | Commit | Contents |
 | --- | --- |
-| Pending | `feat(portal): add customer growth, commerce and backup` — schema, public journeys, admin screens, payments, email, receipts and tests |
-| Pending | `docs: record the portal growth release` — changelog, application context, README and session record |
+| `66cd4cf` | `feat(portal): add customer growth, commerce, payments and backup` — schema, public journeys, admin screens, payments, email, receipts and backup |
+| `48a46b3` | `test(portal): cover growth journeys, backups and accessibility` — unit, PostgreSQL integration and Playwright/axe coverage |
+| `bd8b47f` | `docs: record the portal 1.1 growth release` — changelog, application context, READMEs, backup runbook and this record |
 
-The branch will be pushed to [github.com/MadaSito/koko-did-that](https://github.com/MadaSito/koko-did-that) and merged to `main` after CI passes.
+The branch was fast-forwarded to `main` and pushed to [github.com/MadaSito/koko-did-that](https://github.com/MadaSito/koko-did-that). Portal CI run [48960815566](https://github.com/MadaSito/koko-did-that/actions/runs/48960815566) passed on `feat/portal-growth` with both jobs green. The post-merge `main` runs are recorded in GitHub Actions.
