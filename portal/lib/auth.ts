@@ -44,9 +44,14 @@ export async function login(context:RequestContext):Promise<Response> {
  const {rows}=await database().query('SELECT * FROM aegis.auth_user($1)',[input.email]);
  const account=rows[0];
  dummyHash??=passwordHash(randomToken());
+ if(account && account.auth_source !== 'local') throw new ApiError(403, 'This account signs in through its configured identity provider');
  if(!await passwordMatches(account?.password_hash??await dummyHash,input.password) || !account) {
   if(account)await transaction(account.tenant_id,client=>appendAudit(client,{tenantId:account.tenant_id,actorId:account.user_id,ip:context.ip,correlationId:context.correlationId},{action:'auth.login_failed',resource:'authentication',outcome:'failure'}));
   denied();
+ }
+ if(account.must_change_password) {
+  await transaction(account.tenant_id,client=>appendAudit(client,{tenantId:account.tenant_id,actorId:account.user_id,ip:context.ip,correlationId:context.correlationId},{action:'auth.login_blocked_password_change',resource:'authentication',outcome:'failure'}));
+  throw new ApiError(403,'Set a new password using the secure link from your administrator before signing in');
  }
  const id=randomUUID();
  await transaction(account.tenant_id,async client=>{
@@ -57,7 +62,7 @@ export async function login(context:RequestContext):Promise<Response> {
  });
  return response({challengeId:id});
 }
-async function issueSession(client:PoolClient,user:User,context:RequestContext):Promise<{auth:Auth;token:string;expires:Date}> {
+export async function issueSession(client:PoolClient,user:User,context:RequestContext):Promise<{auth:Auth;token:string;expires:Date}> {
  const token=randomToken(),csrfToken=randomToken(),sessionId=randomUUID(),expires=new Date(Date.now()+8*3600*1000);
  await client.query('INSERT INTO aegis.sessions(id,tenant_id,user_id,token_hash,csrf_token,ip,user_agent,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[sessionId,user.tenantId,user.id,tokenHash(token),csrfToken,context.ip,(context.request.headers.get('user-agent')??'').slice(0,256),expires]);
  return {auth:{user,sessionId,csrfToken},token,expires};
@@ -123,6 +128,21 @@ export async function withAuth<T>(context:RequestContext,work:(client:PoolClient
   const u=s[0];
   return work(client,{user:{id:u.id,tenantId:u.tenant_id,name:u.name,email:u.email,role:u.role},sessionId:u.session_id,csrfToken:u.csrf_token});
  });
+}
+export async function staffPasswordReset(context:RequestContext):Promise<Response> {
+ checkOrigin(context.request); await rateLimit(context,'staff-reset');
+ const input=await body(context.request,z.object({token:z.string().min(20).max(512),password:z.string().min(12).max(128)}).strict());
+ const lookup=(await database().query('SELECT * FROM aegis.staff_token_lookup($1)',[tokenHash(input.token)])).rows[0];
+ if(!lookup || lookup.consumed_at || new Date(lookup.expires_at)<new Date()) throw new ApiError(400,'This reset link is invalid or has expired');
+ await transaction(lookup.tenant_id,async client=>{
+  const user=(await client.query('SELECT id,email FROM aegis.users WHERE id=$1 AND tenant_id=$2 AND NOT disabled FOR UPDATE',[lookup.user_id,lookup.tenant_id])).rows[0];
+  if(!user) throw new ApiError(400,'This account is no longer active');
+  await client.query('UPDATE aegis.users SET password_hash=$1,must_change_password=false,password_set_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$2 AND tenant_id=$3',[await passwordHash(input.password),lookup.user_id,lookup.tenant_id]);
+  await client.query('UPDATE aegis.sessions SET revoked_at=clock_timestamp() WHERE user_id=$1 AND tenant_id=$2 AND revoked_at IS NULL',[lookup.user_id,lookup.tenant_id]);
+  await client.query('UPDATE aegis.staff_tokens SET consumed_at=clock_timestamp() WHERE user_id=$1 AND tenant_id=$2 AND consumed_at IS NULL',[lookup.user_id,lookup.tenant_id]);
+  await appendAudit(client,{tenantId:lookup.tenant_id,actorId:lookup.user_id,ip:context.ip,correlationId:context.correlationId},{action:'auth.staff_password_reset',resource:'authentication',outcome:'success'});
+ });
+ return response({ok:true});
 }
 export async function logout(client:PoolClient,auth:Auth,context:RequestContext):Promise<Response> {
  await client.query('UPDATE aegis.sessions SET revoked_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2',[auth.sessionId,auth.user.tenantId]);

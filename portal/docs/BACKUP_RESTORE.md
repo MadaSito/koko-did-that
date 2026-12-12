@@ -13,6 +13,26 @@ The admin workspace provides **Backups** (`/workspace`, or `/demo?view=backups` 
 
 This archive is for configuration and customer-data portability, not a replacement for a PostgreSQL physical/logical backup. It does not include PostgreSQL roles, the migration ledger, Caddy certificates or the encryption/audit keys. Store the passphrase separately from the archive, keep the archive off-host, and test the restore into an isolated database before relying on it. Downloading the archive is audited; the portal does not retain a server-side copy.
 
+## Portability and external storage
+
+Application-level archives are portable between hosts and domains. The archive records the source tenant and workspace name for provenance, but restore does **not** require the same hostname, DNS name or tenant UUID. During import the source tenant is mapped to the destination tenant, categories and media are recreated, and the source workspace name is reported as a mapping warning. Always run the dry-run first and restore into a newly initialized instance running the same release.
+
+The archive covers customer records, appointments, catalog categories and items, media assets (base64), quotes, orders, payments, templates, announcements, login slides and public services. It deliberately excludes:
+
+- PostgreSQL roles and the migration ledger.
+- `AEGIS_ENCRYPTION_KEY`, `AEGIS_AUDIT_KEY` and the backup passphrase.
+- Cloud-storage connections, identity-provider client secrets, email-transport credentials, webhook signing secrets and API keys. Re-enter these after a disaster recovery restore so credentials are bound to the destination's encryption key.
+
+This is a deliberate security boundary: provider secrets are encrypted with the source host's `AEGIS_ENCRYPTION_KEY` and must not be silently re-encrypted under a different key. If the same key material is preserved, the destination can still decrypt existing values; however, operators should rotate provider credentials after a host migration.
+
+### Scheduled backups and retention
+
+The admin **Storage & backups** screen configures manual, daily, weekly or monthly backups. Daily and weekly schedules run at a chosen UTC hour; monthly schedules run on days 1–28. A backup requires a passphrase of at least 12 characters and an enabled external storage destination if off-host copies are required.
+
+Each run writes a `backup_runs` record with size, checksum, storage target, remote key and status. A PostgreSQL advisory lock prevents duplicate runs across application instances. Retention prunes by both age and count, deleting the remote object first and then marking the run `pruned`. Failed uploads are retained as failed runs for inspection and do not delete the local backup record.
+
+Webhook subscribers can listen for `backup.completed`; the payload contains the backup identifier, filename, size, storage name and whether an off-host copy exists. Signing and retry rules are the same as every other webhook.
+
 ## PostgreSQL logical backup
 
 Use the deployed administrator account for backup and restore, not the runtime role. From a protected checked-out deployment directory, write to a mode-700 backup directory. The container receives its administrator password from the existing environment without putting it on the command line:

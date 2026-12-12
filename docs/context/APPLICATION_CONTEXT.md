@@ -1,7 +1,7 @@
 # KOKO DID THAT — Application Context
 
 > Master reference for this repository. Read this first before any future work.
-> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.1**
+> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.2**
 
 ---
 
@@ -16,7 +16,7 @@ This repository holds the **production marketing website**, the **self-hosted KO
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier |
-| Phase | Marketing site v1.1; client portal v1.1 |
+| Phase | Marketing site v1.1; client portal v1.2 |
 | Repository | `MadaSito/koko-did-that` (public) |
 | Primary domain (proposed) | `kokodidthat.com` |
 | Canonical origin in code | `https://kokodidthat.com` — set in `scripts/build-pages.js` (`ORIGIN`) |
@@ -27,6 +27,25 @@ This repository holds the **production marketing website**, the **self-hosted KO
 | Design direction | C — Cinema Noir (selected) |
 
 ---
+
+## 1a. Portal v1.2 capability state
+
+| Capability | State |
+| --- | --- |
+| Catalog categories, products/services, descriptions, images and live publishing | Complete |
+| Amazon S3, Wasabi, Backblaze B2, Azure Blob, SharePoint, OneDrive, Google Drive | Adapters complete; credentials required |
+| External scheduled backups, retention policies, run history | Complete |
+| Portable backup restore across host and DNS name | Complete, with credential re-entry |
+| Local user lifecycle, roles, generated/manual passwords, reset links | Complete |
+| Entra ID, Google and generic OIDC sign-in | Complete; provider registration required |
+| SAML 2.0 sign-in | Configuration only; live ACS not implemented |
+| Primary/secondary SMTP and Microsoft Graph | Complete |
+| Signed outbound webhooks and scoped inbound API keys | Complete |
+| Audit centre and structured JSON logs | Complete |
+| SIEM/syslog shipping | Deployment collector required |
+| Production hosting and public domain | Not started; paused at client request |
+
+The portal remains self-hosted and independent of Manus. Local auth with mandatory TOTP is the default. Provider secrets are AES-256-GCM encrypted and never returned to the browser. Portable backups exclude provider credentials by design; see `portal/docs/BACKUP_RESTORE.md`.
 
 ## 2. What is built
 

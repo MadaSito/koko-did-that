@@ -158,6 +158,64 @@ async function main() {
     const settings = await admin.query('SELECT stripe_secret_enc,stripe_webhook_secret_enc FROM aegis.payment_settings WHERE tenant_id=$1', [tenantId]);
     assert.ok(settings.rows[0].stripe_secret_enc && !settings.rows[0].stripe_secret_enc.includes('sk_test_'));
 
+    // v1.2: catalog categories and tenant-scoped media.
+    const category = await call('admin', 'POST', { action: 'category.save', data: { name: 'Rituals', slug: 'rituals', description: 'Restorative care to take home.', imageUrl: '', imageKey: '', sortOrder: 2, active: true } }, staffCookie, csrf);
+    assert.equal(category.response.status, 201, JSON.stringify(category.data));
+    const image = await call('admin', 'POST', { action: 'media.upload', data: { filename: 'ritual.png', contentType: 'image/png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' } }, staffCookie, csrf);
+    assert.equal(image.response.status, 201, JSON.stringify(image.data));
+    const categoryItem = await call('admin', 'POST', { action: 'catalog.save', data: { name: 'Silk ritual', description: 'A quiet restorative ritual.', kind: 'product', priceCents: 18000, currency: 'AED', active: true, sortOrder: 2, categoryId: category.data.id, slug: 'silk-ritual', imageUrl: image.data.url, imageKey: image.data.key, sku: 'RITUAL-01' } }, staffCookie, csrf);
+    assert.equal(categoryItem.response.status, 200, JSON.stringify(categoryItem.data));
+    const publicCatalog = await call('public/config');
+    assert.ok(publicCatalog.data.categories.some((entry: { id?: string }) => entry.id === category.data.id));
+    const published = publicCatalog.data.catalog.find((entry: { name?: string }) => entry.name === 'Silk ritual');
+    assert.equal(published.categoryId, category.data.id);
+    assert.equal(published.imageUrl, image.data.url);
+    const media = await call(`media/${image.data.id}`);
+    assert.equal(media.response.status, 200);
+    assert.match(media.response.headers.get('content-type') ?? '', /image\/png/);
+    assert.equal((await call('admin', 'POST', { action: 'category.delete', data: { id: category.data.id } }, staffCookie, csrf)).response.status, 409);
+
+    // v1.2: local user lifecycle with generated credentials and a reset link.
+    const created = await call('admin', 'POST', { action: 'users.create', data: { name: 'Studio Manager', email: 'manager@example.test', role: 'member', sendInvite: false } }, staffCookie, csrf);
+    assert.equal(created.response.status, 201, JSON.stringify(created.data));
+    assert.ok(String(created.data.password).length >= 12);
+    assert.match(created.data.totpSecret, /^[A-Z2-7]+=*$/);
+    const localUser = (await admin.query('SELECT id,must_change_password,auth_source FROM aegis.users WHERE tenant_id=$1 AND email=$2', [tenantId, 'manager@example.test'])).rows[0];
+    assert.equal(localUser.auth_source, 'local');
+    assert.equal(localUser.must_change_password, true);
+    assert.equal((await call('admin', 'POST', { action: 'users.update', data: { id: localUser.id, role: 'security' } }, staffCookie, csrf)).response.status, 200);
+    const blockedLogin = await call('auth/login', 'POST', { email: 'manager@example.test', password: created.data.password });
+    assert.equal(blockedLogin.response.status, 403, JSON.stringify(blockedLogin.data));
+    assert.match(String(blockedLogin.data.error), /secure link/i);
+    const reset = await call('admin', 'POST', { action: 'users.reset_link', data: { id: localUser.id } }, staffCookie, csrf);
+    assert.equal(reset.response.status, 200, JSON.stringify(reset.data));
+    assert.match(reset.data.url, /\/workspace\/reset-password\?token=/);
+    const resetToken = new URL(reset.data.url).searchParams.get('token');
+    assert.ok(resetToken);
+    assert.equal((await call('auth/password-reset', 'POST', { token: resetToken, password: 'Manager chosen horse battery 42!' })).response.status, 200);
+    assert.equal((await call('auth/login', 'POST', { email: 'manager@example.test', password: 'Manager chosen horse battery 42!' })).response.status, 200);
+    assert.equal((await call('admin', 'POST', { action: 'users.switch_auth', data: { id: localUser.id, authSource: 'entra', externalSubject: 'abc', externalIssuer: 'https://login.microsoftonline.com/tenant/v2.0' } }, staffCookie, csrf)).response.status, 400);
+    assert.equal((await call('admin', 'POST', { action: 'users.delete', data: { id: localUser.id } }, staffCookie, csrf)).response.status, 200);
+
+    // v1.2: encrypted email transports, signed webhook endpoints and scoped API clients.
+    const smtp = await call('admin', 'POST', { action: 'email.transport.save', data: { slot: 'secondary', provider: 'smtp', enabled: false, config: { host: 'smtp.example.test', port: 587, secure: true, user: 'mailer@example.test', password: 'super-secret-smtp-password', from: 'atelier@example.test' } } }, staffCookie, csrf);
+    assert.equal(smtp.response.status, 200, JSON.stringify(smtp.data));
+    const transport = (await admin.query('SELECT config_enc FROM aegis.email_transports WHERE tenant_id=$1 AND slot=$2', [tenantId, 'secondary'])).rows[0];
+    assert.ok(transport.config_enc && !transport.config_enc.includes('super-secret-smtp-password'));
+    const hook = await call('admin', 'POST', { action: 'webhook.save', data: { name: 'Order relay', url: 'https://example.com/kdt-hook', description: 'Integration test', events: ['order.created'], active: false } }, staffCookie, csrf);
+    assert.equal(hook.response.status, 201, JSON.stringify(hook.data));
+    assert.match(hook.data.secret, /^whsec_/);
+    const rotated = await call('admin', 'POST', { action: 'webhook.rotate', data: { id: hook.data.id } }, staffCookie, csrf);
+    assert.equal(rotated.response.status, 200, JSON.stringify(rotated.data));
+    assert.notEqual(rotated.data.secret, hook.data.secret);
+    assert.equal((await call('admin', 'POST', { action: 'webhook.delete', data: { id: hook.data.id } }, staffCookie, csrf)).response.status, 200);
+    const apiClient = await call('admin', 'POST', { action: 'apiclient.create', data: { name: 'Reporting', scopes: ['catalog:read', 'orders:read'], expiresAt: null } }, staffCookie, csrf);
+    assert.equal(apiClient.response.status, 201, JSON.stringify(apiClient.data));
+    assert.match(apiClient.data.key, /^kdt_live_/);
+    const apiRow = (await admin.query('SELECT key_hash,key_prefix FROM aegis.api_clients WHERE tenant_id=$1 AND name=$2', [tenantId, 'Reporting'])).rows[0];
+    assert.equal(apiRow.key_hash.length, 64);
+    assert.notEqual(apiRow.key_hash, apiClient.data.key);
+
     // Encrypted backup export and a non-destructive dry-run import.
     const backup = await call('admin', 'POST', { action: 'backup.export', data: { passphrase: 'correct horse battery staple', note: 'Growth integration' } }, staffCookie, csrf);
     assert.equal(backup.response.status, 200, JSON.stringify(backup.data).slice(0, 300));
@@ -176,7 +234,7 @@ async function main() {
     assert.equal(workspace.response.status, 200);
     assert.equal(workspace.data.growth.orders[0].status, 'confirmed');
 
-    console.log('Growth integration passed: booking availability, customer signup/login, quote send/accept, server-side discounts and orders, announcements, encrypted provider settings, and backup dry-run.');
+    console.log('Growth integration passed: booking, customer accounts, quotes, orders, announcements, encrypted provider settings, backup dry-run, categories/media, user lifecycle, email transports, webhooks and API clients.');
   } finally {
     await admin.end();
   }

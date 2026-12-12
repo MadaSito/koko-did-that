@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, ShieldCheck, LockKeyhole, KeyRound, LoaderCircle, Copy, Check, Building2, Globe2, Chrome, UserPlus, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldCheck, LockKeyhole, KeyRound, LoaderCircle, Copy, Check, Building2, UserPlus, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useConsent } from '@/components/consent/ConsentProvider';
@@ -25,6 +25,7 @@ export function AuthFlow({ mode }: { mode: 'setup' | 'login' }) {
   const [copied, setCopied] = useState(false);
   const [slides, setSlides] = useState<Slide[]>([]);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [providers, setProviders] = useState<Array<{ id: string; type: string; displayName: string }>>([]);
 
   useEffect(() => {
     let active = true;
@@ -51,6 +52,24 @@ export function AuthFlow({ mode }: { mode: 'setup' | 'login' }) {
       .catch(() => undefined);
     return () => { active = false; };
   }, [mode, registerLocales]);
+
+  useEffect(() => {
+    if (mode !== 'login') return;
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (code === 'sso_cancelled') setError('Single sign-on was cancelled. Try again or use your local account.');
+    else if (code === 'sso_expired') setError('That single sign-on request expired. Start again from the button below.');
+    else if (code) setError(code.slice(0, 240));
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'login') return;
+    let active = true;
+    fetch('/api/v1/auth/sso/providers', { cache: 'no-store' })
+      .then(response => response.json())
+      .then(data => { if (active && Array.isArray(data.providers)) setProviders(data.providers); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [mode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,12 +156,12 @@ export function AuthFlow({ mode }: { mode: 'setup' | 'login' }) {
               {step === 'mfa' && <button type="button" className="auth-back" onClick={() => { setStep('credentials'); setChallenge(null); setError(''); }} style={{ justifyContent: 'center', border: 0, background: 'transparent' }}>Start again</button>}
             </form>
           )}
+          {mode === 'login' && step === 'credentials' && providers.length > 0 && !checking && !blocked && <div className="auth-sso"><div className="auth-sso-divider"><span>or continue with</span></div>{providers.map(provider => <a key={provider.id} className="auth-sso-button" href={`/api/v1/auth/sso/start?provider=${encodeURIComponent(provider.id)}&returnTo=${encodeURIComponent('/workspace')}`}><Building2 size={17} aria-hidden="true" /><span>Continue with {provider.displayName}</span><ArrowRight size={15} aria-hidden="true" /></a>)}<p className="auth-sso-note"><ShieldCheck size={14} aria-hidden="true" /> Federated sign-in is verified by your organisation. Local accounts still require MFA.</p></div>}
 
           {mode === 'login' && step === 'credentials' && !blocked && <div className="auth-signup-card"><Sparkles size={18} aria-hidden="true" /><div><strong>{t('noAccount')}</strong><p>Create a client account to book, review quotes and download receipts.</p></div><Link href="/signup" className="auth-secondary">{t('createAccount')}<ArrowRight size={15} aria-hidden="true" /></Link></div>}
 
           <div className="auth-foot"><ShieldCheck size={16} aria-hidden="true" /><span>{mode === 'setup' ? 'No external account. No platform lock-in.' : 'Local accounts always require your second factor.'}</span></div>
 
-          {mode === 'login' && <div className="auth-sso"><h3>Single sign-on</h3><p>Federated access is available when the atelier operator configures it. Local MFA remains the default.</p><div className="auth-providers"><div className="auth-provider"><span><Building2 size={16} aria-hidden="true" /> Microsoft Entra ID</span><small>Configuration required</small></div><div className="auth-provider"><span><Chrome size={16} aria-hidden="true" /> Google</span><small>Configuration required</small></div><div className="auth-provider"><span><Globe2 size={16} aria-hidden="true" /> OpenID Connect</span><small>Configuration required</small></div></div></div>}
 
           {mode === 'login' && !initialized && !checking && <p>This instance has not been set up. <Link href="/setup">Initialize your atelier</Link>.</p>}
         </div>

@@ -2,6 +2,39 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Portal 1.2.0] — 2026-12-12
+
+Catalog, storage, identity and integration release: live merchandising with categories and imagery, seven cloud-storage adapters, external scheduled backups with retention, full staff user lifecycle, federated sign-in, primary/secondary email transports, and signed webhooks plus scoped inbound APIs.
+
+### Added
+
+- **Live catalog management.** Categories and products/services are editable in the workspace and published immediately to `/order`. Each category and item has a description, URL slug, display order, active flag, optional SKU and an uploaded image. Deleting a category with items is blocked. Images are validated by magic bytes, limited to 3.5 MB, stored in tenant-scoped `media_assets`, served through `/api/v1/media/:id` and included in encrypted backups.
+- **Cloud storage connections.** Admin-configurable Amazon S3, Wasabi, Backblaze B2, Azure Blob, Microsoft SharePoint, OneDrive and Google Drive. Credentials are AES-256-GCM encrypted, never returned to the browser, and can be tested, set as default or removed. Catalog images are stored locally for reliable delivery and mirrored to the default connection when one is configured; a failed mirror is logged without losing the upload.
+- **External backups and retention.** Backup policy supports manual, daily, weekly and monthly schedules in UTC, an external storage connection, passphrase-protected archives, retention by age and count, run history and a scheduled worker protected by a PostgreSQL advisory lock. Backup completion emits a signed webhook event.
+- **Portable backup restore.** Archives no longer reject a different host or tenant identifier. Restore maps the source tenant to the current tenant, carries categories and media, and reports a workspace-name mapping warning instead of failing. Restore remains dry-run first and transactional.
+- **Staff user lifecycle.** Create local users with generated or manually set passwords, roles (admin, security, member), forced password change, one-time authenticator secret, invite and reset links, password reset, session revocation, disable/delete, and switching an account between local, Entra ID, Google, OIDC and SAML identity sources. At least one active administrator is enforced.
+- **Federated identity.** Microsoft Entra ID, Google and generic OpenID Connect authorization-code flow with PKCE, state, nonce, JWKS RS256 verification, issuer/audience checks, domain-gated provisioning, encrypted client secrets and admin test/status. SAML configuration, domain rules and staged rollout are stored and validated; a live SAML ACS endpoint is not implemented.
+- **Primary and secondary email transports.** Separate SMTP and Microsoft Graph configurations for each slot, encrypted secrets, automatic failover, test sends and status. Legacy `email_settings` remain as a fallback.
+- **Secure integrations.** Outbound webhooks use HTTPS-only endpoints, DNS resolution checks against private/reserved addresses, HMAC-SHA256 signatures (`X-KDT-Signature`), timestamp freshness, bounded retries with backoff, delivery history and secret rotation. Inbound API clients use hashed bearer keys, scopes (`catalog:read`, `orders:read`, `orders:write`, `customers:read`), expiry, rate limits and request logging.
+- **Staff access surfaces.** New workspace screens for Catalog, Users & identity, Storage & backups and Integrations, plus a Transports tab in Communications. Staff sign-in lists only enabled OIDC/Entra/Google providers. A dedicated `/workspace/reset-password` page handles staff invite and reset links.
+- **Documentation and tests.** Migration 005, unit tests for scheduling, storage validation, webhook signatures and SSRF rejection, integration coverage for categories/media, user lifecycle, encrypted transports, webhook rotation and API clients, and accessibility coverage for the new admin views at 320 px and 1440 px.
+
+### Security
+
+- Storage, identity-provider, email-transport and webhook secrets are encrypted at rest with purpose-bound AES-256-GCM associated data and are never serialised to the client.
+- Media upload enforces declared content type against file magic bytes; only JPEG, PNG, WebP and GIF are accepted.
+- Federated accounts cannot use local password sign-in. Switching auth source revokes existing sessions. Local accounts still require TOTP.
+- Generated or administrator-set passwords must complete the one-time reset link before normal password sign-in is allowed.
+- Webhook URLs reject HTTP, embedded credentials, non-standard ports, localhost, internal names and private/reserved DNS answers.
+- API keys are stored as SHA-256 hashes, shown once, scoped, expiring and rate-limited; every request is recorded.
+- All new admin actions are role-gated, tenant-scoped, CSRF-protected and written to the tamper-evident audit chain.
+
+### Known limits
+
+- Live SAML login requires an ACS endpoint and metadata exchange; only configuration and validation are available in this release.
+- Cloud-storage and email transports were implemented against each provider's documented API; live verification requires the customer's credentials and network egress.
+- No production deployment was performed. Hosting remains paused at the client's request.
+
 ## [Portal 1.1.0] — 2026-12-12
 
 Customer growth release: self-service accounts, localized public booking and checkout, configurable commerce, payments, receipts, email operations and encrypted backup/restore.

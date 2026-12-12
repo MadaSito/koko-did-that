@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { WorkspaceData } from '@/lib/demo';
 export { contrast, foreground } from '@/lib/contrast';
 
-export type View = 'overview' | 'appointments' | 'customers' | 'services' | 'payments' | 'quotes' | 'orders' | 'booking' | 'commerce' | 'communications' | 'experience' | 'announcements' | 'backups' | 'security' | 'audit' | 'identity' | 'brand' | 'settings';
+export type View = 'overview' | 'appointments' | 'customers' | 'services' | 'payments' | 'quotes' | 'orders' | 'catalog' | 'booking' | 'commerce' | 'communications' | 'experience' | 'announcements' | 'backups' | 'storage' | 'users' | 'integrations' | 'security' | 'audit' | 'identity' | 'brand' | 'settings';
 export type WorkspaceContext = { demo: boolean; data: WorkspaceData; setData: React.Dispatch<React.SetStateAction<WorkspaceData>>; notify: (message: string, error?: boolean) => void; request: (path: string, options?: RequestInit) => Promise<unknown>; refresh: () => Promise<void>; navigate: (view: View) => void };
 export function money(amount: number | null, currency = 'USD') {
   if (amount === null || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) return 'Not available';

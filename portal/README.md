@@ -15,6 +15,10 @@ All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifier
 | Area | Status |
 | --- | --- |
 | Branded client and atelier workspace | Complete |
+| Live catalog with categories, descriptions and images | Complete |
+| Amazon S3, Wasabi, Backblaze B2, Azure Blob, SharePoint, OneDrive, Google Drive | Implemented; provider credentials required |
+| External scheduled backups, retention and portable restore | Complete |
+| Staff lifecycle, roles, reset links and local/federated switching | Complete |
 | Local authentication with mandatory TOTP | Complete |
 | Customer signup, sign-in, account and email verification | Complete |
 | Public booking, availability and configurable deposits | Complete |
@@ -24,7 +28,10 @@ All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifier
 | Email template centre with SMTP/Microsoft Graph primary and secondary | Complete |
 | Announcements, login slides and fifteen-locale public UI | Complete |
 | Encrypted backup, dry-run validation and selective restore | Complete |
-| Microsoft Entra ID, Google and generic OIDC | Integration points present; provider credentials required |
+| Microsoft Entra ID, Google and generic OIDC | Complete; provider credentials required |
+| SAML 2.0 | Configuration and validation only; live ACS endpoint not implemented |
+| Primary/secondary SMTP and Microsoft Graph transports | Complete |
+| Signed outbound webhooks and scoped inbound API keys | Complete |
 | PostgreSQL tenant isolation with row-level security | Complete |
 | Audit centre with filtering, inspection, verification and export | Complete |
 | Google Analytics 4, Microsoft Clarity and PostHog | Native, consent-gated; identifiers required |
@@ -34,6 +41,18 @@ All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifier
 | Application-native SIEM delivery worker | Deployment extension; export and structured logs provided |
 
 The public `/demo` workspace uses synthetic Dubai atelier records and cannot make live API calls. `/workspace` requires a real session; `/setup` enrols the first administrator with a one-time bootstrap token.
+
+### Catalog, storage, identity and integrations (v1.2)
+
+- **Catalog** (`/workspace`, Catalog): create categories with a description and image, then products or services inside them. Each item has a description, price, currency, SKU, slug, display order and image. Changes publish to `/order` immediately. Uploads are checked by magic bytes, stored in the database for reliable delivery, and mirrored to the default cloud connection when one is configured, so the shop works before any cloud connection exists.
+- **Cloud storage** (Storage & backups): connect Amazon S3, Wasabi, Backblaze B2, Azure Blob, SharePoint, OneDrive or Google Drive. Secrets are encrypted and never returned to the browser. Use **Test connection** to verify credentials. The default connection receives new uploads; existing local media remains available.
+- **Backups**: choose manual, daily, weekly or monthly schedules (UTC), an external storage target, retention by days and count, and run history. The scheduler runs with an advisory lock so multiple app instances do not duplicate work. Archives are portable: restore maps the source tenant to the current host and tenant instead of rejecting a different domain.
+- **Users & identity**: create local users with a generated or manual password, role, forced password change and one-time authenticator secret. Generate invite or reset links, reset passwords, revoke sessions, disable or delete accounts, and switch a user between local, Entra ID, Google, OIDC or SAML. At least one active administrator is enforced.
+- **Single sign-on**: enable Microsoft Entra ID, Google or generic OIDC in the admin screen, authorise email domains and a default role, then copy the callback URL into the provider. Staff sign-in lists only enabled providers. Local accounts keep mandatory TOTP; federated accounts cannot sign in with a local password.
+- **Email**: configure independent primary and secondary transports, each SMTP or Microsoft Graph. Failover is automatic. The Communications → Transports tab shows status and sends a test message.
+- **Integrations**: outbound webhooks are HTTPS-only, DNS-checked against private addresses, signed with HMAC-SHA256, retried with backoff and recorded with delivery history. Inbound API keys are hashed, scoped, expiring and rate-limited.
+
+Provider credentials, DNS and outbound network access are deployment responsibilities. No provider credential is shipped in this repository.
 
 ### Customer growth features
 

@@ -9,6 +9,7 @@ import { sendEmail, sendTemplateEmail } from './email';
 import { exportBackup, decryptBackup, restoreBackup, backupSummary } from './backup';
 import { translationKeys } from './i18n';
 import { providerStatus } from './payments';
+import { adminExtraAction, adminExtraData } from './admin-extra';
 
 const role = (auth: Auth) => requireRole(auth, ['admin']);
 const opsRole = (auth: Auth) => requireRole(auth, ['admin', 'member']);
@@ -38,10 +39,10 @@ export async function growthData(client: PoolClient, auth: Auth) {
  const discounts = (await client.query('SELECT id,code,kind,value,min_order_cents AS "minOrderCents",starts_at AS "startsAt",ends_at AS "endsAt",usage_limit AS "usageLimit",usage_count AS "usageCount",active,note FROM aegis.discount_codes WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 300', [t])).rows;
  const orders = (await client.query(`SELECT o.id,o.number,o.status,o.currency,o.subtotal_cents AS "subtotalCents",o.tax_cents AS "taxCents",o.total_cents AS "totalCents",o.discount_cents AS "discountCents",o.discount_code AS "discountCode",o.deposit_cents AS "depositCents",o.payment_status AS "paymentStatus",o.customer_name AS "customerName",o.customer_email AS "customerEmail",o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('description',oi.description,'quantity',oi.quantity,'totalCents',oi.total_cents) ORDER BY oi.description) FILTER (WHERE oi.id IS NOT NULL),'[]') AS items FROM aegis.orders o LEFT JOIN aegis.order_items oi ON oi.order_id=o.id AND oi.tenant_id=o.tenant_id WHERE o.tenant_id=$1 GROUP BY o.id ORDER BY o.created_at DESC LIMIT 500`, [t])).rows;
  const tenantSettings = (await client.query('SELECT locale,locale_overrides AS "localeOverrides" FROM aegis.tenant_settings WHERE tenant_id=$1', [t])).rows[0] ?? { locale: 'en', localeOverrides: {} };
- return { slides, booking, windows, exceptions, slots, quotes, payments, paymentSettings, emailSettings, templates, emailLog, announcements, backups, catalog, checkout, discounts, orders, tenantSettings };
+ return { slides, booking, windows, exceptions, slots, quotes, payments, paymentSettings, emailSettings, templates, emailLog, announcements, backups, catalog, checkout, discounts, orders, tenantSettings, ...(await adminExtraData(client, auth)) };
 }
 export async function adminAction(client: PoolClient, auth: Auth, context: RequestContext): Promise<Response> {
- const envelope = await bodyWithLimit(context.request, z.object({ action: z.enum(['slides.save','slides.delete','booking.save','availability.save','availability.delete','quote.save','quote.send','quote.status','payment.save','payment.test','email.save','email.test','template.save','template.delete','announcement.save','announcement.delete','catalog.save','catalog.delete','checkout.save','discount.save','discount.delete','order.status','backup.export','backup.import','locale.save']), data: z.record(z.string(), z.unknown()).default({}) }).strict(), 5 * 1024 * 1024);
+ const envelope = await bodyWithLimit(context.request, z.object({ action: z.string().trim().min(3).max(60), data: z.record(z.string(), z.unknown()).default({}) }).strict(), 8 * 1024 * 1024);
  const d = envelope.data as Record<string, unknown>;
  const t = auth.user.tenantId;
  const audit = (action: string, resource: string, metadata?: Record<string, string|number|boolean|null>) => appendAudit(client, { tenantId: t, actorId: auth.user.id, sessionId: auth.sessionId, ip: context.ip, correlationId: context.correlationId }, { action, resource, outcome: 'success', metadata });
@@ -159,10 +160,12 @@ export async function adminAction(client: PoolClient, auth: Auth, context: Reque
   }
   case 'announcement.delete': { role(auth); const id = uuid(String(d.id ?? '')); const r = await client.query('DELETE FROM aegis.announcements WHERE id=$1 AND tenant_id=$2',[id,t]); if (!r.rowCount) throw new ApiError(404, 'Announcement not found'); await audit('announcement.deleted', `announcement:${id}`); return response({ ok: true }); }
   case 'catalog.save': {
-   role(auth); const input = z.object({ id: z.uuid().optional(), name: z.string().trim().min(2).max(160), description: optionalText(1000), kind: z.enum(['product','service','custom']), priceCents: moneyCents, currency: z.string().regex(/^[A-Z]{3}$/), active: z.boolean().default(true), sortOrder: z.number().int().min(0).max(999).default(0) }).strict().parse(d);
-   if (input.id) { const r = await client.query('UPDATE aegis.catalog_items SET name=$1,description=$2,kind=$3,price_cents=$4,currency=$5,active=$6,sort_order=$7,updated_at=clock_timestamp() WHERE id=$8 AND tenant_id=$9',[input.name,input.description,input.kind,input.priceCents,input.currency,input.active,input.sortOrder,input.id,t]); if (!r.rowCount) throw new ApiError(404, 'Catalog item not found'); }
-   else await client.query('INSERT INTO aegis.catalog_items(id,tenant_id,name,description,kind,price_cents,currency,active,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[randomUUID(),t,input.name,input.description,input.kind,input.priceCents,input.currency,input.active,input.sortOrder]);
-   await audit('catalog.saved', 'catalog'); return response({ ok: true });
+   role(auth); const input = z.object({ id: z.uuid().optional(), name: z.string().trim().min(2).max(160), description: optionalText(1000), kind: z.enum(['product','service','custom']), priceCents: moneyCents, currency: z.string().regex(/^[A-Z]{3}$/), active: z.boolean().default(true), sortOrder: z.number().int().min(0).max(999).default(0), categoryId: z.uuid().nullable().optional(), slug: optionalText(80), imageUrl: optionalText(500), imageKey: optionalText(300), sku: optionalText(80) }).strict().parse(d);
+   if (input.categoryId) { const category = await client.query('SELECT id FROM aegis.catalog_categories WHERE id=$1 AND tenant_id=$2',[input.categoryId,t]); if (!category.rowCount) throw new ApiError(400,'Category not found'); }
+   const slug = (input.slug || input.name).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80) || `item-${randomUUID().slice(0,8)}`;
+   if (input.id) { const r = await client.query('UPDATE aegis.catalog_items SET name=$1,description=$2,kind=$3,price_cents=$4,currency=$5,active=$6,sort_order=$7,category_id=$8,slug=$9,image_url=$10,image_key=$11,sku=$12,updated_at=clock_timestamp() WHERE id=$13 AND tenant_id=$14',[input.name,input.description,input.kind,input.priceCents,input.currency,input.active,input.sortOrder,input.categoryId ?? null,slug,input.imageUrl,input.imageKey,input.sku,input.id,t]); if (!r.rowCount) throw new ApiError(404, 'Catalog item not found'); }
+   else await client.query('INSERT INTO aegis.catalog_items(id,tenant_id,name,description,kind,price_cents,currency,active,sort_order,category_id,slug,image_url,image_key,sku) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',[randomUUID(),t,input.name,input.description,input.kind,input.priceCents,input.currency,input.active,input.sortOrder,input.categoryId ?? null,slug,input.imageUrl,input.imageKey,input.sku]);
+   await audit('catalog.saved', 'catalog', { category: input.categoryId ?? 'none' }); return response({ ok: true, slug });
   }
   case 'catalog.delete': { role(auth); const id = uuid(String(d.id ?? '')); const r = await client.query('DELETE FROM aegis.catalog_items WHERE id=$1 AND tenant_id=$2',[id,t]); if (!r.rowCount) throw new ApiError(404, 'Catalog item not found'); await audit('catalog.deleted', `catalog:${id}`); return response({ ok: true }); }
   case 'checkout.save': {
@@ -215,6 +218,8 @@ export async function adminAction(client: PoolClient, auth: Auth, context: Reque
    await audit('locale.saved', `locale:${input.code}`); return response({ ok: true });
   }
  }
+ const extra = await adminExtraAction(client, auth, context, envelope.action, d);
+ if (extra) return extra;
  throw new ApiError(400, 'Unknown admin action');
 }
 function safeUrl(value: string): string {

@@ -1,12 +1,12 @@
-import { LayoutDashboard, CalendarDays, Users, Layers3, CreditCard, ShieldCheck, ScrollText, KeyRound, Palette, Settings2, CircleHelp, ChevronDown, ChevronLeft, Server, X, FileText, ShoppingBag, CalendarClock, Store, Mail, Sparkles, Megaphone, DatabaseBackup } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, Users, Layers3, CreditCard, ShieldCheck, ScrollText, KeyRound, Palette, Settings2, CircleHelp, ChevronDown, ChevronLeft, Server, X, FileText, ShoppingBag, CalendarClock, Store, Mail, Sparkles, Megaphone, DatabaseBackup, UserCog, Cloud, Webhook } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { View } from './shared';
 
 export const navigation = [
-  { group: 'ATELIER', items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'appointments', label: 'Appointments', icon: CalendarDays }, { id: 'customers', label: 'Clients', icon: Users }, { id: 'services', label: 'Services', icon: Layers3 }, { id: 'payments', label: 'Invoices', icon: CreditCard }, { id: 'quotes', label: 'Quotes', icon: FileText }, { id: 'orders', label: 'Orders', icon: ShoppingBag }] },
+  { group: 'ATELIER', items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'appointments', label: 'Appointments', icon: CalendarDays }, { id: 'customers', label: 'Clients', icon: Users }, { id: 'services', label: 'Services', icon: Layers3 }, { id: 'payments', label: 'Invoices', icon: CreditCard }, { id: 'quotes', label: 'Quotes', icon: FileText }, { id: 'orders', label: 'Orders', icon: ShoppingBag }, { id: 'catalog', label: 'Catalog', icon: Store }] },
   { group: 'GROWTH', items: [{ id: 'booking', label: 'Booking & availability', icon: CalendarClock }, { id: 'commerce', label: 'Commerce', icon: Store }, { id: 'announcements', label: 'Announcements', icon: Megaphone }, { id: 'communications', label: 'Communications', icon: Mail }, { id: 'experience', label: 'Experience', icon: Sparkles }] },
-  { group: 'CONTROL CENTER', items: [{ id: 'security', label: 'Security center', icon: ShieldCheck }, { id: 'audit', label: 'Audit logs', icon: ScrollText }, { id: 'identity', label: 'Identity & access', icon: KeyRound }] },
-  { group: 'HOUSE SETTINGS', items: [{ id: 'brand', label: 'Brand studio', icon: Palette }, { id: 'settings', label: 'Settings', icon: Settings2 }, { id: 'backups', label: 'Backups', icon: DatabaseBackup }] },
+  { group: 'CONTROL CENTER', items: [{ id: 'security', label: 'Security center', icon: ShieldCheck }, { id: 'audit', label: 'Audit logs', icon: ScrollText }, { id: 'users', label: 'Users & identity', icon: UserCog }, { id: 'integrations', label: 'Integrations', icon: Webhook }] },
+  { group: 'HOUSE SETTINGS', items: [{ id: 'brand', label: 'Brand studio', icon: Palette }, { id: 'settings', label: 'Settings', icon: Settings2 }, { id: 'storage', label: 'Storage & backups', icon: Cloud }] },
 ];
 
 

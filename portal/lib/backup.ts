@@ -15,7 +15,8 @@ type TableSpec = { table: string; columns: string[]; tenant?: boolean; json?: st
 const TABLES: TableSpec[] = [
  { table: 'customer_accounts', columns: ['id','name','email','phone','password_hash','email_verified_at','last_login_at','disabled','created_at','updated_at'] },
  { table: 'services', columns: ['id','name','description','duration_minutes','price_cents','currency','active','created_at','category','deposit_required','deposit_type','deposit_value','booking_interval_minutes','buffer_minutes'] },
- { table: 'catalog_items', columns: ['id','name','description','kind','price_cents','currency','active','sort_order','created_at','updated_at'] },
+ { table: 'catalog_categories', columns: ['id','name','slug','description','image_key','image_url','sort_order','active','created_at','updated_at'] },
+ { table: 'catalog_items', columns: ['id','name','description','kind','price_cents','currency','active','sort_order','category_id','slug','image_key','image_url','sku','created_at','updated_at'] },
  { table: 'customers', columns: ['id','name','email','phone','created_at','customer_account_id'] },
  { table: 'appointments', columns: ['id','customer_id','service_id','starts_at','ends_at','status','created_at','customer_account_id','notes','deposit_cents','payment_status','public_ref'] },
  { table: 'quotes', columns: ['id','customer_id','number','title','notes','status','currency','subtotal_cents','tax_cents','total_cents','deposit_cents','public_token_hash','expires_at','sent_at','accepted_at','created_at','updated_at'] },
@@ -48,6 +49,8 @@ export async function exportBackup(tenantId: string, passphrase: string): Promis
    const { rows } = await client.query(`SELECT ${spec.columns.join(',')} FROM aegis.${spec.table} WHERE tenant_id=$1`, [tenantId]);
    data[spec.table] = rows[0] ?? null; counts[spec.table] = rows.length;
   }
+  data.media_assets = (await client.query("SELECT id,filename,content_type,size_bytes,sha256,encode(data,'base64') AS data,created_at FROM aegis.media_assets WHERE tenant_id=$1 ORDER BY created_at",[tenantId])).rows;
+  counts.media_assets = data.media_assets.length;
   data.brand = (await client.query('SELECT name,primary_color,secondary_color,accent_color,primary_foreground,secondary_foreground,accent_foreground FROM aegis.brand_settings WHERE tenant_id=$1', [tenantId])).rows[0] ?? null;
   const payment = (await client.query('SELECT stripe_enabled,stripe_publishable_key,ziina_enabled,ziina_test_mode,currency FROM aegis.payment_settings WHERE tenant_id=$1', [tenantId])).rows[0] ?? null;
   const email = (await client.query('SELECT primary_provider,secondary_provider,smtp_host,smtp_port,smtp_secure,smtp_user,smtp_from,graph_tenant_id,graph_client_id,graph_sender FROM aegis.email_settings WHERE tenant_id=$1', [tenantId])).rows[0] ?? null;
@@ -108,17 +111,21 @@ async function insertRows(client: PoolClient, tenantId: string, spec: TableSpec,
  return rows.length;
 }
 export async function restoreBackup(input: { tenantId: string; actorId: string; sessionId: string; ip: string; correlationId: string; payload: BackupPayload; dryRun: boolean; confirm: string }): Promise<{ dryRun: boolean; restored: Record<string, number>; warnings: string[] }> {
- if (input.payload.tenantId !== input.tenantId) throw new ApiError(400, 'This backup belongs to a different workspace and cannot be restored here');
  if (input.confirm !== 'RESTORE') throw new ApiError(400, 'Type RESTORE to confirm');
  const warnings = backupSummary(input.payload).warnings;
+ if (input.payload.tenantId !== input.tenantId) warnings.push('The archive was created by a different workspace identifier. Records will be mapped into this workspace; provider credentials and public URLs must be reviewed after restore.');
  if (input.dryRun) return { dryRun: true, restored: input.payload.counts, warnings };
  const restored = await transaction(input.tenantId, async client => {
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`restore:${input.tenantId}`]);
-  for (const table of ['order_status_events','order_items','orders','discount_codes','quote_items','quotes','payments','appointments','customers','catalog_items','availability_slots','availability_exceptions','availability_windows','email_templates','announcements','login_slides','customer_accounts','services']) {
+  for (const table of ['media_assets','order_status_events','order_items','orders','discount_codes','quote_items','quotes','payments','appointments','customers','catalog_items','catalog_categories','availability_slots','availability_exceptions','availability_windows','email_templates','announcements','login_slides','customer_accounts','services']) {
    await client.query(`DELETE FROM aegis.${table} WHERE tenant_id=$1`, [input.tenantId]);
   }
   const result: Record<string, number> = {};
   for (const spec of TABLES) result[spec.table] = await insertRows(client, input.tenantId, spec, input.payload.data[spec.table]);
+  for (const row of safeRows(input.payload.data.media_assets)) {
+   await client.query('INSERT INTO aegis.media_assets(id,tenant_id,filename,content_type,size_bytes,sha256,data,created_at) VALUES($1,$2,$3,$4,$5,$6,decode($7,\'base64\'),COALESCE($8,clock_timestamp()))',[String(row.id ?? randomUUID()),input.tenantId,String(row.filename ?? 'image'),String(row.content_type ?? 'image/png'),Number(row.size_bytes ?? 0),String(row.sha256 ?? ''),String(row.data ?? ''),row.created_at ?? null]);
+  }
+  result.media_assets = safeRows(input.payload.data.media_assets).length;
   for (const spec of SETTINGS_TABLES) {
    const value = input.payload.data[spec.table];
    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
@@ -132,7 +139,7 @@ export async function restoreBackup(input: { tenantId: string; actorId: string; 
   const configuration = input.payload.data.configuration as { payment?: Row; email?: Row } | undefined;
   if (configuration?.payment) { const p = configuration.payment; await client.query('UPDATE aegis.payment_settings SET stripe_enabled=$1,stripe_publishable_key=$2,ziina_enabled=$3,ziina_test_mode=$4,currency=$5,updated_at=clock_timestamp() WHERE tenant_id=$6', [Boolean(p.stripe_enabled),String(p.stripe_publishable_key??''),Boolean(p.ziina_enabled),Boolean(p.ziina_test_mode),String(p.currency??'AED'),input.tenantId]); }
   if (configuration?.email) { const e = configuration.email; await client.query('UPDATE aegis.email_settings SET primary_provider=$1,secondary_provider=$2,smtp_host=$3,smtp_port=$4,smtp_secure=$5,smtp_user=$6,smtp_from=$7,graph_tenant_id=$8,graph_client_id=$9,graph_sender=$10,updated_at=clock_timestamp() WHERE tenant_id=$11', [e.primary_provider??'smtp',e.secondary_provider??null,e.smtp_host??'',Number(e.smtp_port??587),Boolean(e.smtp_secure),e.smtp_user??'',e.smtp_from??'',e.graph_tenant_id??'',e.graph_client_id??'',e.graph_sender??'',input.tenantId]); }
-  await appendAudit(client, { tenantId: input.tenantId, actorId: input.actorId, sessionId: input.sessionId, ip: input.ip, correlationId: input.correlationId }, { action: 'backup.restored', resource: 'backup', outcome: 'success', metadata: { version: input.payload.version, customers: result.customers ?? 0, orders: result.orders ?? 0 } });
+  await appendAudit(client, { tenantId: input.tenantId, actorId: input.actorId, sessionId: input.sessionId, ip: input.ip, correlationId: input.correlationId }, { action: 'backup.restored', resource: 'backup', outcome: 'success', metadata: { version: input.payload.version, sourceTenantId: input.payload.tenantId, targetTenantId: input.tenantId, customers: result.customers ?? 0, orders: result.orders ?? 0 } });
   return result;
  });
  return { dryRun: false, restored, warnings };

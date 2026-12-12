@@ -6,9 +6,37 @@ Last updated: 2026-11-26. Source milestone: `0.1.0`. Owner-authorized private so
 
 Next.js App Router/Node routes, React/TypeScript, locally bundled Geist, PostgreSQL 17+ with direct parameterized `pg` access, Argon2id, authenticated seed encryption, TOTP and opaque sessions form the independent runtime. Versions come from `package.json` and the frozen lockfile. Optional preview metadata has no runtime imports and is excluded from production images/artifacts. No proprietary platform auth, storage, service SDK, remote font or required SaaS service is needed for self-hosting.
 
-Phase 1 supports one initialized workspace per deployment, despite tenant-scoped foundation schemas. `/demo` is synthetic local data and performs no tenant operations. `/setup` and `/login` use real endpoints. `/workspace` requires an active MFA-issued session without a development bypass. Live federation, booking transactions, payments, SIEM, uploads, webhooks, API keys, passkeys, native apps, Helm HA and rotation milestones are deferred. Provider cards explicitly include Entra ID, Google, OIDC and SAML as unconfigured, not operational login adapters.
+The portal is at **v1.2** and still supports one initialized workspace per deployment, with tenant-scoped schemas and row-level security ready for stricter isolation. `/demo` is synthetic local data and performs no tenant operations. `/setup` and `/login` use real endpoints. `/workspace` requires an active MFA-issued session without a development bypass. Local authentication with mandatory TOTP remains the default. Microsoft Entra ID, Google and generic OpenID Connect use a live authorization-code flow with PKCE, state, nonce and JWKS verification. SAML configuration, domain rules and staged rollout are stored and validated, but a live SAML ACS endpoint is not implemented. Booking, customer accounts, quotes, orders, Stripe/Ziina payments, receipts, catalog categories and media, cloud-storage connections, external scheduled backups, webhook delivery, inbound API keys and a filtered audit centre are operational. Passkeys, native apps, Helm HA, key rotation and application-native SIEM forwarding remain deferred; SIEM delivery uses structured logs plus host/container collectors.
 
 The live business views are bounded read-only records. Appointment/invoice enums match the backend; overdue is derived only from issued past-due invoices. Dashboard headlines/charts describe the selected issue-date period and loaded records (maximum 500), not a full ledger or live settlement totals. Mixed-currency amounts are never combined into a labeled single-currency total. Missing service revenue remains null and displays Not available. Customer spending without currency metadata and appointment amount without currency are not falsely labeled USD. Customer profiles associate appointments by stable customerId, not ambiguous email.
+
+## v1.2 capability notes
+
+| Capability | State | Operator action |
+| --- | --- | --- |
+| Catalog categories, products/services, descriptions and images | Complete | None; media stored in PostgreSQL and served through `/api/v1/media/:id` |
+| Amazon S3, Wasabi, Backblaze B2, Azure Blob | Complete adapter, encrypted config | Enter endpoint, bucket/container, keys and test |
+| SharePoint, OneDrive, Google Drive | Complete adapter, encrypted config | Register an app/service account, grant drive/folder access and test |
+| External scheduled backups and retention | Complete | Set a backup passphrase, schedule and optional storage target |
+| Portable restore across host/domain | Complete | Run dry-run, then restore into an initialized instance of the same release |
+| Local user lifecycle and roles | Complete | Create users, generate or set passwords, issue reset links, revoke sessions |
+| Entra ID / Google / generic OIDC | Complete authorization-code flow | Register the callback URL and authorise email domains |
+| SAML 2.0 | Configuration and validation only | ACS endpoint and metadata exchange still to be built |
+| Primary/secondary SMTP and Microsoft Graph | Complete | Configure one or both slots and send a test |
+| Outbound signed webhooks | Complete | Add an HTTPS endpoint, subscribe to events, verify `X-KDT-Signature` |
+| Inbound scoped API keys | Complete | Create a key, store it once, call `/api/v1/integrations/*` |
+| Audit centre and structured logs | Complete | Forward container/journal logs to a SIEM collector over TLS |
+
+### Portable backup boundary
+
+Encrypted archives include customer data, catalog categories/items, media, quotes, orders, payments, templates, announcements, slides and services. Restore maps the source tenant to the destination instead of rejecting a different DNS name. Archives intentionally exclude PostgreSQL roles, migration ledger, encryption/audit keys and the following credentials: cloud storage, identity providers, email transports, webhook secrets and API keys. Re-enter or rotate those on the destination. See `docs/BACKUP_RESTORE.md`.
+
+### Known limitations
+
+- Live SAML login is not implemented. The admin can store SAML metadata and enable a staged configuration, but no ACS callback exists.
+- Cloud provider and email adapters follow each provider's documented API; live verification requires customer credentials and egress.
+- SIEM/syslog forwarding is a deployment responsibility. The application emits structured JSON logs and a tamper-evident audit chain; a collector such as Vector, Fluent Bit or rsyslog must ship them.
+- No production host, public domain or TLS certificate has been provisioned. Hosting remains paused at the client's request.
 
 ## API contract
 

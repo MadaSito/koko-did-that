@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import type { PoolClient } from 'pg';
 import { database, transaction } from './db';
-import { decryptValue } from './crypto';
+import { decryptValue, encryptValue } from './crypto';
 import { logError, logInfo } from './logger';
 
 export type EmailProvider = 'smtp' | 'graph';
@@ -90,11 +90,23 @@ async function graphSend(settings: EmailSettings, message: Delivery): Promise<st
  return `graph-${Date.now()}`;
 }
 export type SendResult = { sent: boolean; provider?: EmailProvider; attempts: number; errorCode?: string };
-export async function sendEmail(input: { tenantId: string; to: string; subject: string; html: string; text: string; templateKey?: string; fromName?: string; attachments?: EmailAttachment[] }): Promise<SendResult> {
- if (!validEmail(input.to)) return { sent: false, attempts: 0, errorCode: 'INVALID_RECIPIENT' };
- const settings = await loadEmailSettings(input.tenantId);
- if (!settings) return { sent: false, attempts: 0, errorCode: 'EMAIL_NOT_CONFIGURED' };
- const providers = [settings.primaryProvider, settings.secondaryProvider].filter((v, i, a): v is EmailProvider => Boolean(v) && a.indexOf(v) === i);
+export type StoredEmailTransport = { id: string; slot: 'primary'|'secondary'; provider: EmailProvider; configEnc: string; enabled: boolean };
+export async function loadEmailTransports(tenantId: string): Promise<StoredEmailTransport[]> {
+ return transaction(tenantId, async client => (await client.query("SELECT id,slot,provider,config_enc,enabled FROM aegis.email_transports WHERE tenant_id=$1 AND enabled ORDER BY CASE slot WHEN 'primary' THEN 0 ELSE 1 END",[tenantId])).rows.map(row => ({ id: row.id, slot: row.slot, provider: row.provider, configEnc: row.config_enc, enabled: row.enabled })));
+}
+function settingsFromTransport(tenantId: string, transport: StoredEmailTransport): EmailSettings {
+ let config: Record<string,unknown> = {};
+ try { config = JSON.parse(decryptValue(transport.configEnc,`email.transport.${transport.id}`)) as Record<string,unknown>; } catch { config = {}; }
+ const value = (key: string) => String(config[key] ?? '');
+ const provider = transport.provider;
+ return {
+  tenantId, primaryProvider: provider, secondaryProvider: null,
+  smtpHost: value('host'), smtpPort: Number(config.port ?? 587), smtpSecure: Boolean(config.secure ?? true), smtpUser: value('user'),
+  smtpPasswordEnc: value('password') ? encryptValue(value('password'),'email.smtp.password') : '', smtpFrom: value('from'),
+  graphTenantId: value('tenantId'), graphClientId: value('clientId'), graphClientSecretEnc: value('clientSecret') ? encryptValue(value('clientSecret'),'email.graph.secret') : '', graphSender: value('sender'),
+ };
+}
+async function deliverWithSettings(settings: EmailSettings, providers: EmailProvider[], input: { tenantId: string; to: string; subject: string; html: string; text: string; templateKey?: string; fromName?: string; attachments?: EmailAttachment[] }): Promise<SendResult> {
  let attempts = 0, lastCode = 'EMAIL_NOT_CONFIGURED';
  for (const provider of providers) {
   if (!emailConfigured(settings, provider)) { lastCode = `${provider.toUpperCase()}_NOT_CONFIGURED`; continue; }
@@ -114,6 +126,29 @@ export async function sendEmail(input: { tenantId: string; to: string; subject: 
   }
  }
  return { sent: false, attempts, errorCode: lastCode };
+}
+export async function sendEmail(input: { tenantId: string; to: string; subject: string; html: string; text: string; templateKey?: string; fromName?: string; attachments?: EmailAttachment[] }): Promise<SendResult> {
+ if (!validEmail(input.to)) return { sent: false, attempts: 0, errorCode: 'INVALID_RECIPIENT' };
+ const transports = await loadEmailTransports(input.tenantId);
+ if (transports.length) {
+  let attempts = 0, lastCode = 'EMAIL_NOT_CONFIGURED';
+  for (const transport of transports) {
+   const result = await deliverWithSettings(settingsFromTransport(input.tenantId,transport),[transport.provider],input);
+   attempts += result.attempts; if (result.sent) return { ...result, attempts };
+   lastCode = result.errorCode ?? lastCode;
+  }
+  return { sent: false, attempts, errorCode: lastCode };
+ }
+ const settings = await loadEmailSettings(input.tenantId);
+ if (!settings) return { sent: false, attempts: 0, errorCode: 'EMAIL_NOT_CONFIGURED' };
+ const providers = [settings.primaryProvider, settings.secondaryProvider].filter((v, i, a): v is EmailProvider => Boolean(v) && a.indexOf(v) === i);
+ return deliverWithSettings(settings, providers, input);
+}
+export async function sendTransportTest(tenantId: string, slot: 'primary'|'secondary', to: string): Promise<SendResult> {
+ if (!validEmail(to)) return { sent:false, attempts:0, errorCode:'INVALID_RECIPIENT' };
+ const transport = (await loadEmailTransports(tenantId)).find(item => item.slot === slot);
+ if (!transport) return { sent:false, attempts:0, errorCode:'TRANSPORT_NOT_ENABLED' };
+ return deliverWithSettings(settingsFromTransport(tenantId,transport),[transport.provider],{ tenantId,to,subject:'KOKO DID THAT email transport test',html:'<p>This is a test message from your KOKO DID THAT portal. This transport is configured correctly.</p>',text:'This is a test message from your KOKO DID THAT portal. This transport is configured correctly.',templateKey:'transport_test' });
 }
 export async function sendTemplateEmail(input: { tenantId: string; to: string; templateKey: string; variables: Record<string, string | number | null | undefined>; fromName?: string; attachments?: EmailAttachment[] }): Promise<SendResult> {
  const template = await transaction(input.tenantId, async client => (await client.query('SELECT key,subject,html,text,active FROM aegis.email_templates WHERE tenant_id=$1 AND key=$2', [input.tenantId, input.templateKey])).rows[0]);

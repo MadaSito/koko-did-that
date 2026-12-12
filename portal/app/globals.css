@@ -404,6 +404,14 @@ button { min-height: 44px; }
   color: var(--k-gold-deep);
 }
 .auth-sso p { margin: 0 0 12px; color: var(--k-muted); font-size: 0.75rem; line-height: 1.6; }
+.auth-sso { margin-top: 22px; padding-top: 0; border-top: 0; }
+.auth-sso-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--k-muted); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; }
+.auth-sso-divider::before, .auth-sso-divider::after { content: ''; height: 1px; flex: 1; background: var(--k-rule); }
+.auth-sso-button { display: flex; align-items: center; gap: 10px; min-height: 46px; margin-bottom: 9px; padding: 0 14px; border: 1px solid var(--k-rule); border-radius: 3px; background: #fffdfa; color: var(--k-ink); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.auth-sso-button span { flex: 1; }
+.auth-sso-button:hover { border-color: var(--k-gold-deep, #8a6a2f); background: #fdf8ef; }
+.auth-sso-button:focus-visible { outline: 2px solid var(--k-gold-deep, #8a6a2f); outline-offset: 2px; }
+.auth-sso-note { display: flex; align-items: flex-start; gap: 7px; margin: 12px 0 0; color: var(--k-muted); font-size: .68rem; line-height: 1.5; }
 .auth-providers { display: grid; gap: 8px; }
 .auth-provider {
   display: flex;

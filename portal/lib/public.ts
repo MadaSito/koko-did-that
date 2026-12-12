@@ -26,7 +26,7 @@ async function optionalCustomer(context: RequestContext): Promise<CustomerAuth |
 }
 export async function publicConfig(): Promise<Response> {
  const tenant = await publicTenant();
- if (!tenant) return response({ brand: { name: 'KOKO DID THAT', primary: '#0D0D0D', secondary: '#F5EBE0', accent: '#D4AF37' }, slides: [], services: [], catalog: [], booking: null, checkout: null, payments: { stripe: false, ziina: false }, locales, initialized: false });
+ if (!tenant) return response({ brand: { name: 'KOKO DID THAT', primary: '#0D0D0D', secondary: '#F5EBE0', accent: '#D4AF37' }, slides: [], services: [], catalog: [], categories: [], booking: null, checkout: null, payments: { stripe: false, ziina: false }, locales, initialized: false });
  const data = await transaction(tenant, async client => {
   const brand = (await client.query('SELECT name,primary_color AS primary,secondary_color AS secondary,accent_color AS accent FROM aegis.brand_settings WHERE tenant_id=$1', [tenant])).rows[0] ?? { name: 'KOKO DID THAT', primary: '#0D0D0D', secondary: '#F5EBE0', accent: '#D4AF37' };
   const slides = (await client.query("SELECT id,eyebrow,title,body,image_url AS \"imageUrl\",cta_label AS \"ctaLabel\",cta_url AS \"ctaUrl\" FROM aegis.login_slides WHERE tenant_id=$1 AND active=true AND (starts_at IS NULL OR starts_at<=clock_timestamp()) AND (ends_at IS NULL OR ends_at>=clock_timestamp()) ORDER BY sort_order,created_at", [tenant])).rows;
@@ -37,11 +37,12 @@ export async function publicConfig(): Promise<Response> {
    const value = Number(s.depositValue ?? settings.deposit_value);
    return { id: String(s.id), name: String(s.name), description: String(s.description ?? ''), duration: Number(s.duration), priceCents: Number(s.priceCents), currency: String(s.currency), depositRequired: required, depositCents: depositCents(Number(s.priceCents), required, type, value) };
   });
-  const catalog = (await client.query("SELECT id,name,description,kind,price_cents AS \"priceCents\",currency FROM aegis.catalog_items WHERE tenant_id=$1 AND active=true ORDER BY sort_order,name", [tenant])).rows;
+  const catalog = (await client.query("SELECT id,name,description,kind,price_cents AS \"priceCents\",currency,category_id AS \"categoryId\",slug,image_url AS \"imageUrl\",sku FROM aegis.catalog_items WHERE tenant_id=$1 AND active=true ORDER BY sort_order,name", [tenant])).rows;
+  const categories = (await client.query("SELECT id,name,slug,description,image_url AS \"imageUrl\" FROM aegis.catalog_categories WHERE tenant_id=$1 AND active=true ORDER BY sort_order,name", [tenant])).rows;
   const checkout = (await client.query('SELECT orders_enabled AS "ordersEnabled",checkout_mode AS "checkoutMode",tax_rate AS "taxRate",deposit_percent AS "depositPercent",min_order_cents AS "minOrderCents",success_message AS "successMessage",custom_fields AS "customFields" FROM aegis.checkout_settings WHERE tenant_id=$1', [tenant])).rows[0] ?? null;
   const payments = await providerStatus(tenant);
   const tenantSettings = (await client.query('SELECT locale_overrides AS "localeOverrides" FROM aegis.tenant_settings WHERE tenant_id=$1', [tenant])).rows[0] ?? { localeOverrides: {} };
-  return { brand, slides, services, catalog, booking: { enabled: Boolean(settings.public_availability), interval: settings.interval_minutes, timezone: settings.timezone, depositRequired: Boolean(settings.deposit_required) }, checkout, payments, locales, localeOverrides: tenantSettings.localeOverrides ?? {}, initialized: true };
+  return { brand, slides, services, catalog, categories, booking: { enabled: Boolean(settings.public_availability), interval: settings.interval_minutes, timezone: settings.timezone, depositRequired: Boolean(settings.deposit_required) }, checkout, payments, locales, localeOverrides: tenantSettings.localeOverrides ?? {}, initialized: true };
  });
  return response(data);
 }

@@ -113,7 +113,7 @@ for (const route of ['/signin', '/signup', '/book', '/order', '/account', '/forg
   }
 }
 
-for (const view of ['quotes', 'orders', 'booking', 'commerce', 'communications', 'experience', 'announcements', 'backups']) {
+for (const view of ['quotes', 'orders', 'catalog', 'booking', 'commerce', 'communications', 'experience', 'announcements', 'backups', 'storage', 'users', 'integrations']) {
   for (const size of [sizes[0], sizes[4]]) {
     test(`/demo?view=${view}: ${size.name} WCAG AA and no horizontal overflow`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });

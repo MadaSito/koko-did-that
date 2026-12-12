@@ -82,11 +82,15 @@ export const demoWorkspace: WorkspaceData = {
       { id: 'demo-b1', filename: 'koko-backup-2026-12-10-a1b2c3d4.json', sizeBytes: 184320, checksum: 'sha256:demo', version: '1', note: 'Before the December price update', createdAt: '2026-12-10T02:00:00Z' },
       { id: 'demo-b2', filename: 'koko-backup-2026-12-03-e5f6a7b8.json', sizeBytes: 176128, checksum: 'sha256:demo', version: '1', note: 'Weekly automated backup', createdAt: '2026-12-03T02:00:00Z' },
     ],
+    categories: [
+      { id: 'demo-cg1', name: 'Atelier services', description: 'Private consultations and editorial work shaped around you.', slug: 'atelier-services', imageKey: '', imageUrl: '', sortOrder: 0, active: true, itemCount: 2 },
+      { id: 'demo-cg2', name: 'The collection', description: 'Considered pieces and rituals to take home.', slug: 'the-collection', imageKey: '', imageUrl: '', sortOrder: 1, active: true, itemCount: 2 },
+    ],
     catalog: [
-      { id: 'demo-cat1', name: 'Silk care ritual', description: 'A take-home silk cleanse, mask and finishing oil, wrapped by the house.', kind: 'product', priceCents: 32000, currency: 'AED', active: true, sortOrder: 0 },
-      { id: 'demo-cat2', name: 'Bridal consultation', description: 'A private 60-minute consultation to shape the direction for your day.', kind: 'service', priceCents: 45000, currency: 'AED', active: true, sortOrder: 1 },
-      { id: 'demo-cat3', name: 'Atelier gift card', description: 'A considered gift, redeemable against any service or piece.', kind: 'custom', priceCents: 50000, currency: 'AED', active: true, sortOrder: 2 },
-      { id: 'demo-cat4', name: 'Editorial day rate', description: 'Full-day editorial styling with an assistant, shaped around your brief.', kind: 'service', priceCents: 380000, currency: 'AED', active: true, sortOrder: 3 },
+      { id: 'demo-cat1', name: 'Silk care ritual', description: 'A take-home silk cleanse, mask and finishing oil, wrapped by the house.', kind: 'product', priceCents: 32000, currency: 'AED', active: true, sortOrder: 0, categoryId: 'demo-cg2', categoryName: 'The collection', slug: 'silk-care-ritual', imageKey: '', imageUrl: '', sku: 'KDT-SILK-01' },
+      { id: 'demo-cat2', name: 'Bridal consultation', description: 'A private 60-minute consultation to shape the direction for your day.', kind: 'service', priceCents: 45000, currency: 'AED', active: true, sortOrder: 1, categoryId: 'demo-cg1', categoryName: 'Atelier services', slug: 'bridal-consultation', imageKey: '', imageUrl: '', sku: 'KDT-BRIDAL-01' },
+      { id: 'demo-cat3', name: 'Atelier gift card', description: 'A considered gift, redeemable against any service or piece.', kind: 'custom', priceCents: 50000, currency: 'AED', active: true, sortOrder: 2, categoryId: 'demo-cg2', categoryName: 'The collection', slug: 'atelier-gift-card', imageKey: '', imageUrl: '', sku: 'KDT-GIFT-01' },
+      { id: 'demo-cat4', name: 'Editorial day rate', description: 'Full-day editorial styling with an assistant, shaped around your brief.', kind: 'service', priceCents: 380000, currency: 'AED', active: true, sortOrder: 3, categoryId: 'demo-cg1', categoryName: 'Atelier services', slug: 'editorial-day-rate', imageKey: '', imageUrl: '', sku: 'KDT-EDIT-01' },
     ],
     checkout: { ordersEnabled: true, checkoutMode: 'deposit', taxRate: 5, depositPercent: 25, minOrderCents: 10000, successMessage: 'Thank you. The atelier will confirm your order within one business day.', statuses: ['new','confirmed','in_progress','ready','completed','cancelled'], customFields: [{ key: 'preferred_date', label: 'Preferred date', type: 'text', required: false }, { key: 'occasion', label: 'Occasion', type: 'text', required: false }] },
     discounts: [
@@ -148,5 +152,15 @@ function normalizeGrowth(input: unknown): GrowthData {
     discounts: rows(g.discounts) as GrowthData['discounts'],
     orders: rows(g.orders) as GrowthData['orders'],
     tenantSettings: obj(g.tenantSettings, { locale: 'en', localeOverrides: {} }),
+    categories: rows(g.categories) as GrowthData['categories'],
+    storage: rows(g.storage) as GrowthData['storage'],
+    backupSettings: obj(g.backupSettings, null as GrowthData['backupSettings']),
+    backupRuns: rows(g.backupRuns) as GrowthData['backupRuns'],
+    users: rows(g.users) as GrowthData['users'],
+    identityProviders: rows(g.identityProviders) as GrowthData['identityProviders'],
+    emailTransports: rows(g.emailTransports) as GrowthData['emailTransports'],
+    webhooks: rows(g.webhooks) as GrowthData['webhooks'],
+    webhookDeliveries: rows(g.webhookDeliveries) as GrowthData['webhookDeliveries'],
+    apiClients: rows(g.apiClients) as GrowthData['apiClients'],
   };
 }

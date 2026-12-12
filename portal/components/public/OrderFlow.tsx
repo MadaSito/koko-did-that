@@ -6,10 +6,12 @@ import { PublicShell } from './PublicShell';
 import { useI18n } from '@/components/i18n/LocaleProvider';
 import { useCart } from '@/lib/cart';
 
-type CatalogItem = { id: string; name: string; description: string; kind: string; priceCents: number; currency: string };
+type CatalogItem = { id: string; name: string; description: string; kind: string; priceCents: number; currency: string; categoryId?: string | null; imageUrl?: string };
+type CatalogCategory = { id: string; name: string; slug: string; description: string; imageUrl: string };
 type CustomField = { key: string; label: string; type: string; required: boolean };
 type Config = {
   catalog: CatalogItem[];
+  categories: CatalogCategory[];
   checkout: { ordersEnabled: boolean; checkoutMode: 'request'|'payment'|'deposit'; taxRate: number; depositPercent: number; minOrderCents: number; successMessage: string; customFields: CustomField[] } | null;
   payments: { stripe: boolean; ziina: boolean };
   initialized: boolean;
@@ -88,6 +90,15 @@ export function OrderFlow() {
  function removeCode() { setAppliedCode(''); setDiscountInput(''); setDiscountError(''); }
 
  const catalogById = useMemo(() => new Map((config?.catalog ?? []).map(item => [item.id, item])), [config]);
+ const catalogSections = useMemo(() => {
+  const categories = config?.categories ?? [];
+  const catalog = config?.catalog ?? [];
+  const known = new Set(categories.map(category => category.id));
+  const sections = categories.map(category => ({ id: category.id, name: category.name, description: category.description, imageUrl: category.imageUrl, items: catalog.filter(item => item.categoryId === category.id) })).filter(section => section.items.length);
+  const uncategorized = catalog.filter(item => !item.categoryId || !known.has(item.categoryId));
+  if (uncategorized.length) sections.push({ id: 'other', name: 'More from the atelier', description: '', imageUrl: '', items: uncategorized });
+  return sections;
+ }, [config]);
  const needsProvider = Boolean(quote && quote.totalCents > 0 && quote.checkoutMode !== 'request');
  const payNow = quote?.checkoutMode === 'deposit' ? quote.depositCents : quote?.totalCents ?? 0;
  const canSubmit = Boolean(quote && details.name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) && (!needsProvider || provider) && (config?.checkout?.customFields ?? []).every(field => !field.required || customValues[field.key]?.trim()));
@@ -116,7 +127,7 @@ export function OrderFlow() {
   <div className="kdt-public-hero" style={{ marginBottom: 24 }}><div><p className="kdt-public-kicker">The atelier shop</p><h1>{t('yourOrder')}</h1><p>Considered pieces and services, prepared by the house. Your cart is priced securely on our server before checkout.</p></div><div className="kdt-public-art"><img src="/brand/photography/craft-hands.webp" alt="Considered details in the KOKO DID THAT atelier" /><div className="kdt-public-art-caption">Made slowly. Chosen carefully.</div></div></div>
   {error && <div className="kdt-error" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
   {loading ? <div className="kdt-spinner" role="status"><LoaderCircle size={18} className="kdt-spin" aria-hidden="true" /> {t('loading')}</div> : !config?.initialized || !config.checkout?.ordersEnabled ? <section className="kdt-public-card kdt-public-card-pad"><h2>Online ordering is not open yet.</h2><p className="kdt-muted">The atelier is preparing its shop. Please check back soon or <Link href="/book">book an appointment</Link>.</p></section> : <>
-   <section className="kdt-public-section" aria-labelledby="catalog-heading"><h2 id="catalog-heading">{t('ourServices')}</h2><div className="kdt-public-grid">{config.catalog.length ? config.catalog.map(item => <article className="kdt-service-card" key={item.id}><p className="kdt-public-kicker">{item.kind}</p><h3>{item.name}</h3><p>{item.description}</p><div className="kdt-service-meta"><span>{money(item.priceCents, item.currency)}</span></div><button type="button" onClick={() => cart.add(item.id)} aria-label={`${t('orderNow')}: ${item.name}`}><Plus size={16} aria-hidden="true" />Add to cart</button></article>) : <p className="kdt-muted">The collection is being prepared.</p>}</div></section>
+   <section className="kdt-public-section" aria-labelledby="catalog-heading"><h2 id="catalog-heading">{t('ourServices')}</h2>{config.catalog.length ? catalogSections.map(section => <div className="kdt-catalog-group" key={section.id}>{section.name !== 'More from the atelier' || section.description || section.imageUrl ? <div className="kdt-category-heading">{section.imageUrl && <img className="kdt-category-image" src={section.imageUrl} alt="" loading="lazy" />}<div><h3>{section.name}</h3>{section.description && <p>{section.description}</p>}</div></div> : null}<div className="kdt-public-grid">{section.items.map(item => <article className="kdt-service-card" key={item.id}>{item.imageUrl && <img className="kdt-service-image" src={item.imageUrl} alt="" loading="lazy" />}<p className="kdt-public-kicker">{item.kind}</p><h3>{item.name}</h3><p>{item.description}</p><div className="kdt-service-meta"><span>{money(item.priceCents, item.currency)}</span></div><button type="button" onClick={() => cart.add(item.id)} aria-label={`${t('orderNow')}: ${item.name}`}><Plus size={16} aria-hidden="true" />Add to cart</button></article>)}</div></div>) : <p className="kdt-muted">The collection is being prepared.</p>}</section>
 
    <div className="kdt-cart-layout" style={{ marginTop: 32 }}>
     <section className="kdt-public-card kdt-public-card-pad" aria-labelledby="cart-heading">
