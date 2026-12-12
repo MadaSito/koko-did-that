@@ -19,3 +19,46 @@
 .af-segmented button{min-height:44px}.af-demo-banner{min-height:44px;padding-top:0;padding-bottom:0}.af-demo-banner>a{min-height:44px}.af-header-search,.af-profile-button{min-width:44px}.af-toast .af-icon-button{width:44px}.af-inline-note>.af-text-button,.af-audit-date-filters>.af-text-button{min-height:44px}
 @media(max-width:560px){.af-header-search{width:44px}.af-setup-link{width:44px;min-height:44px}.af-profile-button{justify-content:center}.af-demo-banner{padding-top:6px;padding-bottom:6px}.af-demo-banner>a{min-width:44px;min-height:44px;align-self:center}.af-segmented button{min-height:44px}.af-inline-note>.af-text-button,.af-audit-date-filters>.af-text-button{min-height:44px}}
 @media(max-width:360px){.af-breadcrumb{display:none}.af-header{gap:8px}.af-page-heading h1{font-size:25px}.af-heading-actions .af-button{font-size:9px;gap:5px}}
+
+/* Growth control centre */
+.af-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; align-items: start; }
+.af-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font-size: 11px; line-height: 1.6; color: #5a5148; }
+.af-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: #0d0d0d; }
+.af-small { font-size: 10px; }
+.af-row-actions { display: flex; align-items: center; gap: 2px; }
+.af-quote-lines { display: grid; gap: 8px; margin: 8px 0; }
+.af-quote-line-head, .af-quote-line { display: grid; grid-template-columns: minmax(0, 1fr) 76px 110px 40px; gap: 8px; align-items: center; }
+.af-quote-line-head span { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #5a5148; }
+.af-quote-line input { width: 100%; min-height: 40px; border: 1px solid #f7f1e8; border-radius: 7px; padding: 8px 10px; font: 12px inherit; box-sizing: border-box; }
+.af-test-email { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; padding-top: 16px; border-top: 1px solid #f7f1e8; }
+.af-test-email .af-field { flex: 1; }
+.af-toolbar select { min-height: 40px; border: 1px solid #f7f1e8; border-radius: 7px; background: #fff; padding: 0 10px; font: 11px inherit; color: #0d0d0d; }
+.af-dialog-actions select { min-height: 40px; border: 1px solid #f7f1e8; border-radius: 7px; background: #fff; padding: 0 10px; font: 11px inherit; }
+.af-workspace code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; background: #f7f1e8; padding: 1px 5px; border-radius: 3px; }
+@media (max-width: 720px) {
+  .af-form-row { grid-template-columns: 1fr; }
+  .af-quote-line-head { display: none; }
+  .af-quote-line { grid-template-columns: 1fr 1fr; padding: 10px; border: 1px solid #f7f1e8; border-radius: 8px; }
+  .af-quote-line input:first-child { grid-column: 1 / -1; }
+  .af-test-email { flex-wrap: wrap; align-items: stretch; }
+  .af-test-email .af-button { width: 100%; }
+  .af-toolbar { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .af-quote-line { grid-template-columns: 1fr; }
+  .af-quote-line input:first-child { grid-column: auto; }
+}
+
+/* Growth control centre polish */
+.af-panel > .af-tabs { margin-bottom: 18px; }
+.af-panel > .af-form { padding-top: 16px; }
+.af-check input[type="checkbox"] { width: 18px; min-width: 18px; height: 18px; min-height: 18px; margin: 3px 0 0; }
+.af-workspace table th, .af-workspace table td { overflow-wrap: anywhere; }
+
+/* Panel forms: keep fields and actions inside the card at every width. */
+.af-panel > .af-form { padding: 16px 23px 23px; }
+.af-brand-form-panel > .af-form { padding: 5px 24px 24px; }
+@media (max-width: 640px) {
+  .af-panel > .af-form { padding: 14px 17px 20px; }
+  .af-brand-form-panel > .af-form { padding: 0 17px 20px; }
+}

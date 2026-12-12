@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { Analytics } from '@/components/analytics/Analytics';
 import { ConsentProvider } from '@/components/consent/ConsentProvider';
+import { LocaleProvider } from '@/components/i18n/LocaleProvider';
+import { isLocale, localeMeta } from '@/lib/i18n';
 import './globals.css';
+import '@/components/public/public.css';
 
 // Nonce-based CSP and per-request consent configuration require request-time rendering.
 export const dynamic = 'force-dynamic';
@@ -28,15 +31,20 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers();
+  const cookieStore = await cookies();
+  const requested = cookieStore.get('kdt_locale')?.value;
+  const locale = isLocale(requested) ? requested : 'en';
   const nonce = requestHeaders.get('x-nonce') ?? undefined;
   return (
-    <html lang="en">
+    <html lang={locale} dir={localeMeta(locale).dir}>
       <body>
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <ConsentProvider>
-          {children}
-          <Analytics nonce={nonce} />
-        </ConsentProvider>
+        <LocaleProvider initialLocale={locale}>
+          <ConsentProvider>
+            {children}
+            <Analytics nonce={nonce} />
+          </ConsentProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

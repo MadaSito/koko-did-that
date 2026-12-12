@@ -4,14 +4,16 @@ import { CONSENT_VERSION } from './consent';
 import { database, assertApplicationRole } from './db';
 import { bootstrap, confirm, initialized, login, logout, withAuth } from './auth';
 import { clientIp } from './network';
-import { ApiError, checkCsrf, correlation, logRequest, response, type RequestContext } from './http';
+import { ApiError, checkCsrf, checkCustomerCsrf, correlation, logRequest, response, type RequestContext } from './http';
 import { logError } from './logger';
 import { auditRead,auditVerify,createBan,releaseBan,releases,revokeSession,updateBrand,workspace } from './workspace';
+import { customerDashboard, customerLogin, customerLogout, customerReceipt, customerSession, customerSignup, customerVerifyEmail, emailCustomerReceipt, requestPasswordReset, resetPassword, updateCustomerProfile, withCustomer } from './customer';
+import { acceptPublicQuote, createPublicBooking, createPublicOrder, emailPublicReceipt, publicAvailability, publicBookingStatus, publicCartQuote, publicConfig, publicOrderStatus, publicPaymentStatus, publicQuote, publicReceipt, stripeWebhook, ziinaWebhook } from './public';
+import { adminAction } from './growth';
 
 type FailureStage = 'configuration' | 'ingress' | 'database_role' | 'ingress_policy' | 'handler';
 const SAFE_FAILURE_CODES = ['08001','08003','08004','08006','08007','08P01','28P01','3D000','42501','42P01','53300','57P03','ECONNREFUSED','ECONNRESET','ETIMEDOUT','ENOTFOUND','EHOSTUNREACH','ENETUNREACH','EAI_AGAIN'] as const;
 function safeFailureCode(error: unknown): string | undefined {
- // Read only a data property, not a getter; project onto known constants, never exception text.
  try {
   const code = error && typeof error === 'object' ? Object.getOwnPropertyDescriptor(error,'code')?.value : undefined;
   return SAFE_FAILURE_CODES.find(allowed => allowed === code);
@@ -23,35 +25,98 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
  const path=pathSegments?.join('/')??new URL(request.url).pathname.replace(/^\/api\/v1\/?/,'');
  const method=request.method;
  const routeKey=`${method} ${path}`;
- if (routeKey === 'GET public/config') {
-  // Public vendor identifiers only. No database, session, tenant or secret is touched.
-  const result=response({analytics:analyticsConfig(),consentVersion:CONSENT_VERSION,policyVersion:'1.0'});
-  result.headers.set('X-Correlation-ID',correlationId);
-  logRequest({request,ip:'0.0.0.0',correlationId},method,'public/config',200,start);
-  return result;
- }
- const known=new Set(['GET health','GET auth/status','POST auth/bootstrap','POST auth/bootstrap/confirm','POST auth/login','POST auth/mfa','GET auth/session','POST auth/logout','GET workspace','GET audit','GET audit/export','POST audit/export','GET audit/verify','POST security/bans','PATCH brand','GET releases']);
- const dynamic=method==='DELETE' && /^security\/(bans|sessions)\/[\da-f-]{36}$/i.test(path);
+ const known=new Set([
+  'GET health','GET auth/status','POST auth/bootstrap','POST auth/bootstrap/confirm','POST auth/login','POST auth/mfa','GET auth/session','POST auth/logout',
+  'GET workspace','GET audit','GET audit/export','POST audit/export','GET audit/verify','POST security/bans','PATCH brand','GET releases',
+  'GET public/config','GET public/availability','POST public/bookings','GET public/booking','POST public/cart/quote','POST public/orders','GET public/order','GET public/quote','POST public/quote/accept','GET public/payment','POST public/receipt/email','GET public/receipt',
+  'POST public/payments/stripe/webhook','POST public/payments/ziina/webhook',
+  'POST customer/signup','POST customer/login','POST customer/logout','GET customer/session','GET customer/dashboard','PATCH customer/profile','POST customer/verify-email','POST customer/password-reset/request','POST customer/password-reset/confirm',
+  'POST admin',
+ ]);
+ const dynamicDelete=method==='DELETE' && /^security\/(bans|sessions)\/[\da-f-]{36}$/i.test(path);
+ const dynamicCustomerReceipt=method==='GET' && /^customer\/receipts\/[\da-f-]{36}$/i.test(path);
+ const dynamicCustomerReceiptEmail=method==='POST' && /^customer\/receipts\/[\da-f-]{36}\/email$/i.test(path);
  let context:RequestContext={request,ip:'0.0.0.0',correlationId},result:Response;
  let stage:FailureStage='configuration';
  try {
   config();stage='ingress';context={...context,ip:clientIp(request)};
   stage='database_role';
   await assertApplicationRole();
-  // This runs before route lookup and authentication, including health and auth endpoints.
   stage='ingress_policy';
   const {rows}=await database().query('SELECT aegis.ip_banned($1::inet) AS banned',[context.ip]);
   if(rows[0].banned)throw new ApiError(403,'Request denied');
-  if(!known.has(routeKey) && !dynamic)throw new ApiError(404,'Endpoint not implemented');
+  if(!known.has(routeKey) && !dynamicDelete && !dynamicCustomerReceipt)throw new ApiError(404,'Endpoint not implemented');
   stage='handler';
-  switch(routeKey) {
-   case 'GET health':result=response({status:'ok',database:'ready',phase:1});break;
-   case 'GET auth/status':result=response({initialized:await initialized()});break;
-   case 'POST auth/bootstrap':result=await bootstrap(context);break;
-   case 'POST auth/bootstrap/confirm':result=await confirm(context,'bootstrap');break;
-   case 'POST auth/login':result=await login(context);break;
-   case 'POST auth/mfa':result=await confirm(context,'login');break;
-   default:result=await withAuth(context,async(client,auth)=>{
+  // Public configuration is the only route that does not need a database read for its core payload.
+  if(routeKey==='GET public/config') {
+   const base=await publicConfig(); const data=await base.json() as Record<string,unknown>;
+   result=response({...data,analytics:analyticsConfig(),consentVersion:CONSENT_VERSION,policyVersion:'1.0'});
+  } else if(routeKey==='GET health') {
+   result=response({status:'ok',database:'ready',phase:2,features:['customer_accounts','booking','quotes','orders','payments','email','backups','i18n']});
+  } else if(routeKey==='GET auth/status') {
+   result=response({initialized:await initialized()});
+  } else if(routeKey==='POST auth/bootstrap') {
+   result=await bootstrap(context);
+  } else if(routeKey==='POST auth/bootstrap/confirm') {
+   result=await confirm(context,'bootstrap');
+  } else if(routeKey==='POST auth/login') {
+   result=await login(context);
+  } else if(routeKey==='POST auth/mfa') {
+   result=await confirm(context,'login');
+  } else if(routeKey==='GET public/availability') {
+   result=await publicAvailability(context);
+  } else if(routeKey==='POST public/bookings') {
+   result=await createPublicBooking(context);
+  } else if(routeKey==='GET public/booking') {
+   result=await publicBookingStatus(context);
+  } else if(routeKey==='POST public/cart/quote') {
+   result=await publicCartQuote(context);
+  } else if(routeKey==='POST public/orders') {
+   result=await createPublicOrder(context);
+  } else if(routeKey==='GET public/order') {
+   result=await publicOrderStatus(context);
+  } else if(routeKey==='GET public/quote') {
+   result=await publicQuote(context);
+  } else if(routeKey==='POST public/quote/accept') {
+   result=await acceptPublicQuote(context);
+  } else if(routeKey==='GET public/payment') {
+   result=await publicPaymentStatus(context);
+  } else if(routeKey==='POST public/receipt/email') {
+   result=await emailPublicReceipt(context);
+  } else if(routeKey==='GET public/receipt') {
+   result=await publicReceipt(context);
+  } else if(routeKey==='POST public/payments/stripe/webhook') {
+   result=await stripeWebhook(context);
+  } else if(routeKey==='POST public/payments/ziina/webhook') {
+   result=await ziinaWebhook(context);
+  } else if(routeKey==='POST customer/signup') {
+   result=await customerSignup(context);
+  } else if(routeKey==='POST customer/login') {
+   result=await customerLogin(context);
+  } else if(routeKey==='POST customer/verify-email') {
+   result=await customerVerifyEmail(context);
+  } else if(routeKey==='POST customer/password-reset/request') {
+   result=await requestPasswordReset(context);
+  } else if(routeKey==='POST customer/password-reset/confirm') {
+   result=await resetPassword(context);
+  } else if(routeKey==='GET customer/session') {
+   result=await customerSession(context);
+  } else if(routeKey==='GET customer/dashboard') {
+   result=await withCustomer(context,(client,auth)=>customerDashboard(client,auth));
+  } else if(routeKey==='POST customer/logout') {
+   result=await withCustomer(context,async(client,auth)=>{checkCustomerCsrf(request,auth);return customerLogout(client,auth,context);});
+  } else if(routeKey==='PATCH customer/profile') {
+   result=await withCustomer(context,async(client,auth)=>{checkCustomerCsrf(request,auth);return updateCustomerProfile(client,auth,context);});
+  } else if(dynamicCustomerReceiptEmail) {
+   const id=path.split('/')[2] as string;
+   result=await withCustomer(context,async(client,auth)=>{checkCustomerCsrf(request,auth);return emailCustomerReceipt(client,auth,context,id);});
+  } else if(dynamicCustomerReceipt) {
+   const id=path.split('/').pop() as string;
+   result=await withCustomer(context,(client,auth)=>customerReceipt(client,auth,id));
+  } else if(routeKey==='POST admin') {
+   result=await withAuth(context,async(client,auth)=>{checkCsrf(request,auth);return adminAction(client,auth,context);});
+  } else {
+   result=await withAuth(context,async(client,auth)=>{
     if(!['GET','HEAD'].includes(method))checkCsrf(request,auth);
     switch(routeKey) {
      case 'GET auth/session':return response({user:auth.user,csrfToken:auth.csrfToken});
@@ -72,7 +137,6 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
   if(error instanceof ApiError)result=response({error:error.message,correlationId},error.status);
   else if(error instanceof Error && error.message==='UNTRUSTED_PROXY')result=response({error:'Request denied',correlationId},403);
   else {
-   // One bounded diagnostic for unexpected failures. Never serialize the error, request, or config values.
    const configuration = error instanceof ConfigurationError;
    const causeCode = configuration ? undefined : safeFailureCode(error);
    logError('api_failure',{
@@ -89,6 +153,6 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
  result.headers.set('Cache-Control','no-store');
  result.headers.set('X-Content-Type-Options','nosniff');
  result.headers.set('Referrer-Policy','no-referrer');
- logRequest(context,method,known.has(routeKey)?path:dynamic?path.replace(/\/[\da-f-]{36}$/i,'/:id'):'unknown',result.status,start);
+ logRequest(context,method,known.has(routeKey)?path:dynamicDelete?path.replace(/\/[\da-f-]{36}$/i,'/:id'):'unknown',result.status,start);
  return result;
 }

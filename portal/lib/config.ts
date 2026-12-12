@@ -56,3 +56,12 @@ export function sessionCookie(token: string, expires: Date): string {
  const {cookieMode} = config();
  return `kdt_session=${token}; Path=/; HttpOnly; SameSite=${cookieMode === 'preview' ? 'None' : cookieMode === 'local' ? 'Lax' : 'Strict'}${cookieMode === 'local' ? '' : '; Secure'}; Expires=${expires.toUTCString()}`;
 }
+export function customerSessionCookie(token: string, expires: Date): string {
+ const {cookieMode} = config();
+ return `kdt_customer_session=${token}; Path=/; HttpOnly; SameSite=${cookieMode === 'preview' ? 'None' : cookieMode === 'local' ? 'Lax' : 'Strict'}${cookieMode === 'local' ? '' : '; Secure'}; Expires=${expires.toUTCString()}`;
+}
+export function localeCookie(locale: string): string {
+ const safe=/^[a-z]{2}(?:-[A-Z]{2})?$/.test(locale)?locale:'en';
+ const {cookieMode}=config();
+ return `kdt_locale=${safe}; Path=/; SameSite=Lax${cookieMode === 'local' ? '' : '; Secure'}; Max-Age=31536000`;
+}

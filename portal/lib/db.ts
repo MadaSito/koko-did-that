@@ -1,5 +1,8 @@
-import { Pool, type PoolClient } from 'pg';
+import { Pool, types, type PoolClient } from 'pg';
 import { config } from './config';
+// Portal monetary values and sequence counters are well below Number.MAX_SAFE_INTEGER.
+// Parse int8 as a number so JSON contracts stay numeric instead of leaking driver strings.
+types.setTypeParser(20, value => Number(value));
 let pool: Pool | undefined;
 let roleVerified: Promise<void> | undefined;
 export function database(): Pool { return pool ??= new Pool({connectionString:config().databaseUrl,max:12,connectionTimeoutMillis:5000,idleTimeoutMillis:30000,application_name:'aegisflow'}); }

@@ -5,6 +5,7 @@ import { appendAudit, auditCsv, verifyAudit } from './audit';
 import { foreground } from './contrast';
 import { parseCidr } from './network';
 import { ApiError, body, checkCsrf, requireRole, response, uuid, type Auth, type RequestContext } from './http';
+import { growthData } from './growth';
 
 const auditSelect=`SELECT e.id,e.timestamp,e.action,e.resource,e.outcome,e.correlation_id AS "correlationId",e.source_ip AS "sourceIp",e.actor_id AS "actorId",e.session_id AS "sessionId",e.sequence,e.hash,e.previous_hash AS "previousHash",e.metadata,COALESCE(u.name,'System') AS "actorName",COALESCE(u.email,'') AS "actorEmail" FROM aegis.audit_events e LEFT JOIN aegis.users u ON u.id=e.actor_id AND u.tenant_id=e.tenant_id`;
 const banSelect=`SELECT id,cidr::text,reason,created_at AS "createdAt",expires_at AS "expiresAt",released_at AS "releasedAt" FROM aegis.bans`;
@@ -24,7 +25,8 @@ export async function workspace(client:PoolClient,auth:Auth):Promise<Response> {
  const audit=privileged?(await client.query(`${auditSelect} WHERE e.tenant_id=$1 ORDER BY e.sequence DESC LIMIT 100`,[t])).rows:[];
  const bans=privileged?(await client.query(`${banSelect} WHERE tenant_id=$1 AND released_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) ORDER BY created_at DESC LIMIT 500`,[t])).rows:[];
  const sessions=privileged?(await client.query('SELECT s.id,u.name AS "userName",s.user_agent AS "userAgent",s.ip AS "sourceIp",s.created_at AS "createdAt",s.expires_at AS "expiresAt",(s.id=$2) AS current FROM aegis.sessions s JOIN aegis.users u ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE s.tenant_id=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() ORDER BY s.created_at DESC LIMIT 500',[t,auth.sessionId])).rows:[];
- return response({appointments,customers,services,invoices,audit,bans,sessions,brand:brands[0],providers,releases:await releases(client,t)});
+ const growth=await growthData(client,auth);
+ return response({appointments,customers,services,invoices,audit,bans,sessions,brand:brands[0],providers,releases:await releases(client,t),growth});
 }
 function dateFilter(value:string|null,end=false):string|null {
  if(!value)return null;

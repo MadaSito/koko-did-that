@@ -1,0 +1,26 @@
+export type Slide = { id: string; eyebrow: string; title: string; body: string; imageUrl: string; ctaLabel: string; ctaUrl: string; sortOrder: number; active: boolean; startsAt: string | null; endsAt: string | null };
+export type BookingSettings = { intervalMinutes: number; bufferMinutes: number; leadTimeMinutes: number; maxAdvanceDays: number; depositRequired: boolean; depositType: 'percentage'|'fixed'; depositValue: number; currency: string; publicAvailability: boolean; timezone: string };
+export type AvailabilityWindow = { id: string; weekday: number; startTime: string; endTime: string; active: boolean };
+export type AvailabilityException = { id: string; date: string; closed: boolean; startTime: string | null; endTime: string | null; note: string };
+export type AvailabilitySlot = { id: string; date: string; startTime: string; endTime: string; serviceId: string | null; capacity: number; active: boolean };
+export type QuoteItem = { id?: string; description: string; quantity: number; unitPriceCents: number; totalCents?: number };
+export type Quote = { id: string; number: string; title: string; notes: string; status: string; currency: string; subtotalCents: number; taxCents: number; totalCents: number; depositCents: number; expiresAt: string | null; sentAt: string | null; createdAt: string; customerName: string; customerEmail: string; customerId: string | null; items: QuoteItem[] };
+export type Payment = { id: string; provider: string; status: string; amountCents: number; currency: string; description: string; receiptNumber: string | null; paidAt: string | null; createdAt: string };
+export type PaymentSettings = { stripeEnabled: boolean; stripePublishableKey: string; hasStripeSecret: boolean; hasStripeWebhook: boolean; ziinaEnabled: boolean; hasZiinaToken: boolean; hasZiinaWebhook: boolean; ziinaTestMode: boolean; currency: string };
+export type EmailSettings = { primaryProvider: 'smtp'|'graph'; secondaryProvider: 'smtp'|'graph'|null; smtpHost: string; smtpPort: number; smtpSecure: boolean; smtpUser: string; hasSmtpPassword: boolean; smtpFrom: string; graphTenantId: string; graphClientId: string; hasGraphSecret: boolean; graphSender: string };
+export type EmailTemplate = { id: string; key: string; name: string; subject: string; html: string; text: string; active: boolean; updatedAt: string };
+export type EmailLog = { id: string; templateKey: string; recipient: string; subject: string; provider: string; status: string; errorCode: string | null; attempts: number; createdAt: string; sentAt: string | null };
+export type Announcement = { id: string; title: string; body: string; audience: string; active: boolean; startsAt: string | null; endsAt: string | null; createdAt: string };
+export type Backup = { id: string; filename: string; sizeBytes: number; checksum: string; version: string; note: string; createdAt: string };
+export type CatalogItem = { id: string; name: string; description: string; kind: string; priceCents: number; currency: string; active: boolean; sortOrder: number };
+export type CheckoutSettings = { ordersEnabled: boolean; checkoutMode: 'request'|'payment'|'deposit'; taxRate: number; depositPercent: number; minOrderCents: number; successMessage: string; statuses: string[]; customFields: { key: string; label: string; type: string; required: boolean; options?: string[] }[] };
+export type Discount = { id: string; code: string; kind: 'fixed_cart'|'percentage'|'free'; value: number; minOrderCents: number; startsAt: string | null; endsAt: string | null; usageLimit: number | null; usageCount: number; active: boolean; note: string };
+export type Order = { id: string; number: string; status: string; currency: string; subtotalCents: number; taxCents: number; totalCents: number; discountCents: number; discountCode: string; depositCents: number; paymentStatus: string; customerName: string; customerEmail: string; createdAt: string; items: { description: string; quantity: number; totalCents: number }[] };
+export type TenantSettings = { locale: string; localeOverrides: Record<string, { label: string; native: string; dir: 'ltr'|'rtl'; dictionary: Record<string,string> }> };
+export type GrowthData = {
+ slides: Slide[]; booking: BookingSettings | null; windows: AvailabilityWindow[]; exceptions: AvailabilityException[]; slots: AvailabilitySlot[];
+ quotes: Quote[]; payments: Payment[]; paymentSettings: PaymentSettings | null; emailSettings: EmailSettings | null; templates: EmailTemplate[];
+ emailLog: EmailLog[]; announcements: Announcement[]; backups: Backup[]; catalog: CatalogItem[]; checkout: CheckoutSettings | null;
+ discounts: Discount[]; orders: Order[]; tenantSettings: TenantSettings;
+};
+export const emptyGrowth: GrowthData = { slides: [], booking: null, windows: [], exceptions: [], slots: [], quotes: [], payments: [], paymentSettings: null, emailSettings: null, templates: [], emailLog: [], announcements: [], backups: [], catalog: [], checkout: null, discounts: [], orders: [], tenantSettings: { locale: 'en', localeOverrides: {} } };
