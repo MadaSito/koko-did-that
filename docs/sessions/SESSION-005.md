@@ -124,7 +124,8 @@ No Docker daemon, production PostgreSQL instance or external identity provider w
 
 | Commit | Contents |
 | --- | --- |
-| Recorded in `git log` on `feat/koko-client-portal` | Portal implementation, legal centre, analytics, logging, tests and KOKO branding |
-| Recorded in `git log` on `feat/koko-client-portal` | Root changelog, application context, decision log, preview images and this session record |
+| `218858a` | `feat(portal): launch branded KOKO client portal` — portal implementation, legal centre, analytics, logging, tests and KOKO branding |
+| `0ff878f` | `docs: record the KOKO portal release` — changelog, application context, decision log, preview images, session record and root portal CI |
+| `353fd8e` | `ci(portal): pin Playwright runner to Ubuntu 24.04` — fix for the GitHub runner image |
 
-The branch is pushed to [github.com/MadaSito/koko-did-that](https://github.com/MadaSito/koko-did-that). GitHub Actions results are recorded on the pull request or branch run.
+The branch was fast-forwarded to `main` and pushed to [github.com/MadaSito/koko-did-that](https://github.com/MadaSito/koko-did-that). Portal CI run [48939871972](https://github.com/MadaSito/koko-did-that/actions/runs/48939871972) passed on `main`; the repository CI run [48939871929](https://github.com/MadaSito/koko-did-that/actions/runs/48939871929) also passed.
