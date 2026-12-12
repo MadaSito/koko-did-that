@@ -2,6 +2,32 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Portal 1.0.0] — 2026-12-12
+
+The customer portal is versioned independently of the marketing site. Its first KOKO release lives in `portal/` and is deployed as a separate Next.js service.
+
+### Added
+
+- KOKO DID THAT identity across the portal: obsidian, ivory and gold design tokens, local Cormorant Garamond/Plus Jakarta Sans/Jost fonts, glass surfaces, gold monogram, split-screen authentication and an atelier workspace shell.
+- Public legal centre at `/legal/privacy`, `/legal/cookies`, `/legal/accessibility` and `/legal/terms`, covering GDPR/UK GDPR, UAE PDPL and US state privacy laws, with vendor inventories, retention periods, transfer safeguards and a WCAG 2.2 AA accessibility statement.
+- Consent-gated native analytics for Google Analytics 4, Microsoft Clarity and PostHog, configured at runtime through `GET /api/v1/public/config`, with Google Consent Mode v2, Global Privacy Control enforcement and immediate opt-out on withdrawal.
+- Structured JSON logging in `lib/logger.ts` with configurable `LOG_LEVEL`, request correlation and redaction of credential fields.
+- Responsive atelier dashboard, operations, configuration and security/audit views, including AED reporting, gold charts, keyboard-accessible tables, 44 px controls and mobile navigation.
+- Portal deployment assets: multi-stage Docker build, Compose stack, installer, Caddy configuration, systemd units and a production README.
+- Playwright accessibility suite covering 320, 390, 768, 1024 and 1440 px viewports, consent behaviour, legal pages and vendor-request blocking.
+
+### Changed
+
+- Portal package renamed to `koko-did-that-portal` at version 1.0.0; session cookie renamed to `kdt_session` and the CSRF header to `X-KDT-CSRF`.
+- Default tenant name, TOTP issuer and demo data rebranded to KOKO DID THAT with Dubai atelier content and AED amounts.
+- Entra ID, Google and generic OpenID Connect providers are presented as configuration-required options while local authentication with MFA remains the enforced default.
+- Root README documents the portal, its security posture, analytics consent model and deployment path.
+
+### Security
+
+- Nonce-based Content Security Policy with vendor-aware origins, strict transport and framing headers, and noindex on authenticated surfaces.
+- Tenant isolation, local MFA, audit chaining and SIEM/syslog export retained from the AegisFlow foundation while user-facing branding moved to KOKO.
+
 ## [1.1.0] — 2026-12-11
 
 ### Added

@@ -211,3 +211,33 @@ Architecture and design decisions, in the order they were made. Format: context 
 **Decision.** Read `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST` at server start, validate them, expose only public identifiers at `GET /api/config`, add only those origins to the CSP, and let `analytics.js` load each vendor after analytics consent. Withdrawal calls Clarity's consent API and PostHog's opt-out and reset.
 
 **Consequence.** The same codebase serves a vendor-free site, a Clarity-only site, a PostHog cloud or self-hosted site, and any combination. No identifier is committed. Adding a vendor requires a config change, not a code change; the policy copy still needs a human review.
+
+---
+
+### ADR-022 — The portal inherits the marketing identity, not a generic admin theme
+
+**Context.** The client asked for the customer portal to match the glossy obsidian, ivory and gold identity of the KOKO marketing site while remaining usable for long operational sessions.
+
+**Decision.** Carry the brand through a dark glass navigation rail, ivory paper workspace, champagne-gold rules, Cormorant Garamond headings and locally hosted type. Keep dense tables, forms and status badges on semantic tokens so contrast, focus and reflow remain measurable.
+
+**Consequence.** The portal reads as the same house as the public site without turning every screen into a cinematic hero. Brand assets are served from the portal origin; there is no remote font or image dependency.
+
+---
+
+### ADR-023 — GA4, Clarity and PostHog share one consent and configuration boundary
+
+**Context.** The client requested native Google Analytics, Microsoft Clarity and PostHog integrations. Loading them independently would produce inconsistent consent, CSP and withdrawal behaviour.
+
+**Decision.** Validate all four identifiers server-side, publish only the configured public values at `GET /api/v1/public/config`, extend the CSP per configured vendor, and drive every loader from one consent state. Google Consent Mode v2 defaults are denied until analytics consent; GPC forces denial; withdrawal sets the runtime guard before vendor cleanup.
+
+**Consequence.** A deployment can enable any subset without code changes, and no script is requested before consent. The privacy and cookie notices must list every vendor the operator enables.
+
+---
+
+### ADR-024 — Retain internal AegisFlow identifiers during the KOKO rebrand
+
+**Context.** The portal foundation used an `aegis` PostgreSQL schema, `AEGIS_*` environment variables, `X-Aegis-*` trusted-proxy headers, an `aegisflow` database name and systemd unit names. Renaming them in the same release as the visual rebrand would force a risky data and deployment migration.
+
+**Decision.** Rebrand every user-facing surface to KOKO DID THAT and keep the internal identifiers stable. Document the distinction in the portal README and application context. Session and CSRF names were changed to `kdt_session` and `X-KDT-CSRF` because they are browser-visible and safely versioned with the application.
+
+**Consequence.** Existing deployments and migration history remain compatible. A future rename can be planned as a dedicated schema/configuration migration with rollback and data verification, rather than being smuggled into a branding release.

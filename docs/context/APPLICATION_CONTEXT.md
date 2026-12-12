@@ -1,7 +1,7 @@
 # KOKO DID THAT — Application Context
 
 > Master reference for this repository. Read this first before any future work.
-> Last updated: 2026-12-11 · Phase: **Production marketing site (v1.1)**
+> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.0**
 
 ---
 
@@ -9,21 +9,21 @@
 
 **KOKO DID THAT** is a luxury hair atelier in Dubai, founded by **Charles Chinenye** in 2019. The brand is positioned as an international beauty house — braiding, protective styling, wig construction, editorial and bridal hair, and a mobile atelier — not a neighbourhood salon.
 
-This repository holds the **production marketing website**, the **identity system**, the **self-hosted Node server**, the **compliance layer** (consent, privacy, accessibility) and the **deployment tooling** for Docker, a VPS and Hostinger Node hosting.
+This repository holds the **production marketing website**, the **self-hosted KOKO client and atelier portal**, the **identity system**, the **compliance layer** (consent, privacy, accessibility) and the **deployment tooling** for Docker, a VPS and Hostinger Node hosting. The two applications are versioned and deployed independently.
 
 | Item | Value |
 | --- | --- |
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier |
-| Phase | Production marketing site, v1.1 |
+| Phase | Marketing site v1.1; client portal v1.0 |
 | Repository | `MadaSito/koko-did-that` (public) |
 | Primary domain (proposed) | `kokodidthat.com` |
 | Canonical origin in code | `https://kokodidthat.com` — set in `scripts/build-pages.js` (`ORIGIN`) |
 | WhatsApp (placeholder) | `+971 50 123 4567` — **replace before launch** |
 | Address (placeholder) | Al Quoz Creative Zone, Dubai — **confirm exact address** |
-| Stack | HTML, CSS, vanilla ES2019, Node 22 standard library |
-| Runtime dependencies | **None** |
+| Stack | Marketing: HTML, CSS, vanilla ES2019, Node 22 standard library. Portal: Next.js 16, React 19, TypeScript, PostgreSQL 17+ |
+| Runtime dependencies | Marketing: **none**. Portal: pinned dependencies in `portal/pnpm-lock.yaml` |
 | Design direction | C — Cinema Noir (selected) |
 
 ---
@@ -82,6 +82,30 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 - Optional analytics: `/api/config` advertises the configured vendors, `analytics.js` loads Clarity and PostHog only after analytics consent, masks inputs and opts out on withdrawal.
 - Scroll reveals and section transitions, disabled for reduced motion.
 
+### 2.5 Client portal (separate Next.js application)
+
+The `portal/` directory is a self-hosted client and atelier application, not a marketing-site page. It runs on Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+, with its own lockfile, Docker image, CI checks and release cadence. Version 1.0.0 carries the KOKO identity into the signed-in experience:
+
+| Route | Purpose |
+| --- | --- |
+| `/login` | Local password + mandatory TOTP; Entra ID, Google and OIDC provider cards are present but disabled until configured |
+| `/setup` | First-administrator enrolment using the deployment bootstrap token, strong password and TOTP |
+| `/workspace` | Authenticated atelier shell: dashboard, clients, appointments, services, invoices, configuration, security and audit |
+| `/demo` | Synthetic Dubai atelier workspace with no database and no API access |
+| `/legal/privacy` | GDPR/UK GDPR, UAE PDPL and US state privacy notice |
+| `/legal/cookies` | Cookie and vendor inventory, including GA4, Clarity and PostHog |
+| `/legal/accessibility` | WCAG 2.2 AA conformance statement and feedback route |
+| `/legal/terms` | Portal terms, acceptable use and UAE governing law |
+| `/docs` | Operator-facing architecture, security and deployment notes |
+
+**Brand system.** Obsidian glass navigation, ivory paper surfaces, champagne-gold rules and Cormorant Garamond display type mirror the marketing site. Fonts and brand assets are served locally; there is no third-party font request. The shell reflows from 320 px phones through tablets, laptops and wide desktops, with a mobile header, 44 px targets, visible focus, reduced-motion support and print styles.
+
+**Security model.** Local credentials use Argon2id; TOTP is mandatory; authenticator seeds are encrypted with AES-256-GCM; sessions are opaque, hashed at rest, time-limited and revocable; CSRF tokens are separate from session cookies. PostgreSQL row-level security and tenant-scoped queries enforce isolation. Exact `Origin` checks, authenticated proxy ingress, durable rate limits, IPv4/IPv6 CIDR bans, nonce-based CSP, COOP/CORP, frame denial and `no-store` on sensitive responses complete the default-deny posture. The internal `aegis` schema, `AEGIS_*` environment names and `X-Aegis-*` trusted-proxy headers are retained for migration compatibility and are not user-facing branding.
+
+**Analytics.** GA4, Microsoft Clarity and PostHog are integrated natively but disabled by default. Public identifiers are read server-side at runtime from `GA4_MEASUREMENT_ID`, `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST`, then exposed through `GET /api/v1/public/config`. No vendor script loads before affirmative analytics consent; Google Consent Mode v2, Global Privacy Control, input masking, PII-free events and immediate opt-out on withdrawal are enforced. The CSP adds vendor origins only when an identifier is configured.
+
+**Logging and audit.** `portal/lib/logger.ts` emits structured JSON with request correlation, status class, duration and redacted context; `LOG_LEVEL` controls verbosity. The authenticated security centre provides audit filtering, inspection, hash-chain verification and guarded CSV export. Audit events are append-only and HMAC-SHA256 chained. The deployment boundary supplies stdout logs to the operator's collector for SIEM/syslog forwarding; the portal does not ship a bundled third-party log SaaS dependency.
+
 ---
 
 ## 3. Compliance
@@ -111,13 +135,13 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 
 | Risk | Control |
 | --- | --- |
-| A01 Broken access control | Static files only; path normalisation and traversal rejection; no filesystem APIs exposed; portal is a placeholder with no session |
+| A01 Broken access control | Marketing: static files only, path normalisation and traversal rejection. Portal: server-side session and role checks, PostgreSQL RLS, tenant-scoped queries, CSRF on state changes and guarded audit export |
 | A02 Cryptographic failures | TLS terminated at nginx (1.2/1.3, HSTS when enabled); HMAC-SHA256 IP hashing with `IP_HASH_SALT`; no secrets in the repo |
 | A03 Injection | No SQL, no shell, no template evaluation of user input; JSON body parsed with a 16 KB limit; output escaped; strict CSP with per-response nonce and no inline script/style |
 | A04 Insecure design | Deny-by-default headers, allow-listed methods, rate limits, origin checks, minimal data collection, threat model in `ARCHITECTURE.md` |
 | A05 Misconfiguration | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, no `X-Powered-By`; container non-root, read-only, `cap_drop: ALL`; systemd sandboxing |
 | A06 Vulnerable components | Zero runtime dependencies; Node 22 LTS; Dependabot and `npm audit` in CI |
-| A07 Identification failures | No authentication in v1; portal auth is designed (Argon2id, TOTP/WebAuthn, Entra ID, OIDC, Google) and not yet built |
+| A07 Identification failures | Portal local auth uses Argon2id, mandatory TOTP, encrypted seeds, opaque hashed sessions, revocation and step-up MFA; Entra ID, Google and generic OIDC are integration points pending provider credentials |
 | A08 Integrity failures | Deterministic build, committed output, CI runs tests and a container smoke test, signed releases by tag |
 | A09 Logging failures | Structured JSON logs, request ids, security events, RFC 5424 syslog forwarding over UDP/TCP/TLS, hashed IPs |
 | A10 SSRF | The server makes no outbound request from user input; social fetches use fixed platform endpoints and server-side tokens |
@@ -134,7 +158,7 @@ Events include `http.request`, `http.response`, `security.rate_limit`, `security
 
 Syslog forwarding uses RFC 5424 with structured data, over UDP, TCP or TLS. `SYSLOG_TLS_REJECT=1` verifies the collector certificate. The same records feed Splunk, Sentinel, QRadar, Wazuh, Graylog or rsyslog without custom parsing.
 
-The **audit log centre** — a UI with filtering, export and retention controls — is specified in `ARCHITECTURE.md` and is the next build phase, together with authentication. It is not part of the public marketing site and must never be exposed without auth.
+The portal's authenticated **security and audit centre** adds filtering by event, actor, source IP and date, record inspection, hash-chain verification and guarded CSV export. It is never exposed on the public marketing site. Its append-only audit rows are separate from application logs and are HMAC-SHA256 chained. Production forwarding is collector-based: the operator routes container or systemd stdout to their SIEM/syslog pipeline, so the portal introduces no hosted logging vendor dependency.
 
 ---
 
@@ -158,6 +182,9 @@ The **audit log centre** — a UI with filtering, export and retention controls 
 | VPS / bare metal | `sudo ./install.sh --vps --domain … --email …`; systemd sandboxing; nginx + Let's Encrypt |
 | Hostinger Node hosting | GitHub deploy; framework **Other**; build `npm run build`; entry `server.js`; Node 22; env vars in hPanel |
 | Local | `npm start` on `:8080` |
+| Portal — Docker | `bash portal/deploy/install.sh --method docker --domain …`; Next.js standalone, PostgreSQL 17, Caddy TLS, non-root/read-only containers |
+| Portal — VPS | `bash portal/deploy/install.sh --method bare-metal --domain …`; systemd units, local PostgreSQL, authenticated reverse-proxy headers |
+| Portal — local | `cd portal && pnpm install && pnpm dev`; `/demo` works without a database, `/workspace` requires PostgreSQL and a session |
 
 `install.sh` supports `--docker`, `--vps`, `--local`, `--domain`, `--email`, `--port`, `--no-tls`, `--yes`. It generates `IP_HASH_SALT`, writes a `0640` environment file and verifies `/healthz`.
 
@@ -191,6 +218,12 @@ docs/sessions/        prompt/response/result log per session
 docs/preview/         production screenshots
 install.sh            interactive installer
 Dockerfile · docker-compose.yml · .env.example
+portal/               independent KOKO client portal (Next.js, PostgreSQL)
+  app/                 routes: login, setup, workspace, demo, legal, docs
+  components/          auth, workspace, legal, consent, analytics
+  lib/                 API, auth, database, crypto, logging, consent
+  deploy/              Compose, Caddy, systemd, installer, migrations
+  tests/               Vitest security units + Playwright accessibility
 ```
 
 ---
@@ -216,9 +249,9 @@ Deposit: 30%. Cancellation: 48 hours for a full refund, 24 hours to reschedule o
 | --- | --- | --- |
 | 1 | Identity, three directions, production build, compliance layer, deployment | **Done** |
 | 2 | Client sign-off: logo, photography, final copy, legal review, real contact details | Awaiting client |
-| 3 | Client portal + booking backend (database, availability, deposits) | Designed |
-| 4 | Authentication: local Argon2id + TOTP/WebAuthn, Entra ID, OIDC, Google; RBAC; sessions | Designed |
-| 5 | Audit log centre with filters, export, retention, SIEM integration | Designed |
+| 3 | Client portal workspace, client/service/invoice records, branded legal centre | **Portal v1.0 complete** |
+| 4 | Local Argon2id + mandatory TOTP, RBAC, sessions, tenant isolation; Entra/Google/OIDC integration points | **Local auth complete; federation pending credentials** |
+| 5 | Audit centre with filters, verification and export; SIEM/syslog forwarding | **Audit centre complete; collector forwarding documented** |
 | 6 | Commerce (Stripe/Telr), email delivery, CMS, observability, penetration test | Not started |
 
 Architecture and threat model: `docs/context/ARCHITECTURE.md`. Decisions: `docs/context/DECISIONS.md`.

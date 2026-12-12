@@ -44,6 +44,33 @@ purposeful motion.
 
 ---
 
+## The client portal
+
+The repository now includes a separate, self-hosted **KOKO DID THAT client and atelier portal** in [`portal/`](portal/). It carries the same obsidian, ivory and champagne-gold identity into a working operations workspace for appointments, clients, services, invoices, security and audit.
+
+<p align="center">
+  <img src="docs/preview/portal-dashboard.jpg" alt="KOKO DID THAT atelier portal dashboard with dark glass navigation and ivory workspace" width="72%">
+  <img src="docs/preview/portal-mobile.jpg" alt="KOKO DID THAT portal on a mobile device" width="23%">
+</p>
+<p align="center">
+  <img src="docs/preview/portal-login.jpg" alt="KOKO DID THAT portal sign-in with cinematic atelier photography" width="49%">
+  <img src="docs/preview/portal-privacy.jpg" alt="KOKO DID THAT portal privacy notice" width="49%">
+</p>
+
+| | |
+| --- | --- |
+| **Portal version** | 1.0.0 |
+| **Stack** | Next.js 16 · React 19 · TypeScript · PostgreSQL 17+ |
+| **Authentication** | Local password + mandatory TOTP; Entra ID, Google and OIDC configuration points |
+| **Analytics** | GA4, Microsoft Clarity and PostHog — consent-gated, server-configured |
+| **Compliance centre** | Privacy, cookies, accessibility and terms pages |
+| **Deployment** | Docker Compose, VPS/systemd or Hostinger Node |
+| **Portal guide** | [`portal/README.md`](portal/README.md) |
+
+The portal is a distinct application with its own dependency tree and release cadence. It does not add a runtime dependency to the marketing site, and it does not use Manus OAuth or Manus-hosted services.
+
+---
+
 ## Quick start
 
 ```bash
@@ -78,7 +105,7 @@ npm run verify     # build + link, contrast and accessibility checks
 | **Journal** | Live wall for Instagram, X and Facebook, plus atelier notes |
 | **Shop** | Scalp oil, ready-to-wear units, gift cards |
 | **Book** | Validated appointment request with prefill from the chosen experience |
-| **Client portal** | Split layout sign-in placeholder for the future portal |
+| **Client portal** | Sign-in entry point that links to the separate KOKO portal application |
 | **Legal** | Privacy, cookies, terms, accessibility statement |
 | **404** | Branded error page with routes back into the site |
 
@@ -288,9 +315,10 @@ Dockerfile · docker-compose.yml · .env.example
 | Social wall with curated fallback | Complete — live tokens required |
 | Docker / VPS / Hostinger deployment | Complete |
 | CI quality gates and container smoke test | Complete |
-| Client portal and booking backend | Designed, not built |
-| Authentication (local MFA, Entra ID, OIDC, Google) | Designed, not built |
-| Audit log centre UI | Designed, not built |
+| Client portal v1.0 (workspace, records, invoices) | Complete — see [`portal/`](portal/) |
+| Authentication (local MFA active; Entra ID, OIDC, Google integration points) | Complete for local MFA — provider credentials required |
+| Audit log centre with filtering, verification and export | Complete |
+| Portal GA4, Clarity and PostHog analytics | Complete — consent-gated; identifiers required |
 | Commerce and payments | Not started |
 
 Photography is AI-generated placeholder work and must be replaced before

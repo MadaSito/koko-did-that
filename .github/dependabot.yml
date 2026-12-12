@@ -25,3 +25,25 @@ updates:
       # Track Node LTS. Major bumps (25, 27, …) are evaluated deliberately.
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: "/portal"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(portal-deps)"
+    labels: [dependencies, portal]
+    groups:
+      portal-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directory: "/portal"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(portal-docker)"
+    labels: [dependencies, portal, docker]
