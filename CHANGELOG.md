@@ -2,6 +2,43 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Portal 1.1.0] — 2026-12-12
+
+Customer growth release: self-service accounts, localized public booking and checkout, configurable commerce, payments, receipts, email operations and encrypted backup/restore.
+
+### Added
+
+- Customer accounts at `/signup`, `/signin`, `/account`, `/forgot-password`, `/reset-password` and `/verify-email`, with a visible sign-up button on every sign-in surface, email verification, terms acceptance, Argon2id password hashing and opaque `kdt_customer_session` sessions.
+- Admin-configurable login slides at `/demo?view=experience` and the workspace Experience screen: eyebrow, title, body, image, call to action, sort order, active flag and start/end window, rendered beside the public sign-in form.
+- Fifteen-locale public localization — English, Arabic, French, Spanish, Portuguese, Hindi, Chinese, Farsi, Tagalog, Russian, Dutch, German, Polish, Italian and Turkish — with right-to-left Arabic and Farsi, cookie-persisted choice, a header language switcher and an admin-editable locale registry for future languages.
+- Public booking at `/book`: service selection, timezone-aware availability, configurable 10/15/30/60/90/120/180-minute and custom intervals, availability windows, date exceptions, generated slots, lead time, horizon, capacity and optional deposit enforcement.
+- Server-authoritative cart and checkout at `/order`: catalog items, quantity limits, tax, discount codes, booking-linked deposits, order statuses, status timeline and customer order history. Discount codes support fixed price, percentage off, zero-value carts, expiry and availability windows.
+- Quotes at `/quote/[token]`: line items, tax, notes, validity, secure email delivery, customer acceptance/decline and admin status transitions.
+- Stripe and Ziina payment settings, encrypted credential storage, hosted checkout, signed webhook verification, replay protection, idempotent completion and `/payment/return` status handling.
+- Dependency-free PDF receipts at `/receipt/[token]`, with email delivery — the PDF is attached and a tokenized link is included — and a receipt record tied to each paid order.
+- Email template centre with per-event templates, variable substitution, SMTP and Microsoft Graph transports, primary/secondary failover, delivery logs, test sends and resend.
+- Dashboard announcements with audience, active flag and start/end windows.
+- Encrypted backup and restore at `/demo?view=backups` and the workspace Backups screen: passphrase-derived AES-256-GCM archives, SHA-256 manifest, dry-run validation, selective import, row counts and audit records.
+- Growth integration suite against real PostgreSQL 17 covering booking, signup/login, quotes, discounts, orders, announcements, encrypted provider settings and backup dry-run.
+- Axe and reflow coverage for nine public account and booking routes plus eight admin growth screens at 320 px and 1440 px.
+
+### Changed
+
+- Public shell rebuilt for 320 px upward: language switcher outside the scrollable navigation, light-background wordmark, 44 px targets, focus-visible controls and no horizontal overflow at 320/390/768/1024/1440.
+- Admin tables are keyboard-focusable scroll regions; checkbox targets, tab spacing, panel padding and cell wrapping corrected.
+- Staff sign-in links to the customer sign-in page; staff password recovery now uses `/forgot-password`.
+- PostgreSQL `int8` values are parsed as numbers so monetary API fields are numeric rather than strings.
+- Migration 004 repaired with composite `UNIQUE(tenant_id,id)` keys on quotes, orders and catalog items, an appointments composite key and `availability_exceptions.created_at`.
+
+### Security
+
+- Payment and email credentials are encrypted with AES-256-GCM and never returned to the browser; admin screens expose only configured/not-configured state and masked hints.
+- Payment webhooks require a valid signature, reject replayed events and complete orders idempotently.
+- Customer and staff sessions are separate, HttpOnly, SameSite=Strict and CSRF-protected with distinct headers.
+- Backup archives require a strong passphrase, are authenticated with AES-256-GCM, carry a SHA-256 manifest and are validated before any row is written.
+- Every growth admin action is role-gated, tenant-scoped and written to the append-only audit chain.
+- Nodemailer upgraded to 10.6.6 with its bundled types; `pnpm audit --prod` reports no known vulnerabilities across 120 production dependencies.
+
 ## [Portal 1.0.0] — 2026-12-12
 
 The customer portal is versioned independently of the marketing site. Its first KOKO release lives in `portal/` and is deployed as a separate Next.js service.

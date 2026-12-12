@@ -1,7 +1,7 @@
 # KOKO DID THAT — Application Context
 
 > Master reference for this repository. Read this first before any future work.
-> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.0**
+> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.1**
 
 ---
 
@@ -16,7 +16,7 @@ This repository holds the **production marketing website**, the **self-hosted KO
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier |
-| Phase | Marketing site v1.1; client portal v1.0 |
+| Phase | Marketing site v1.1; client portal v1.1 |
 | Repository | `MadaSito/koko-did-that` (public) |
 | Primary domain (proposed) | `kokodidthat.com` |
 | Canonical origin in code | `https://kokodidthat.com` — set in `scripts/build-pages.js` (`ORIGIN`) |
@@ -84,14 +84,22 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 
 ### 2.5 Client portal (separate Next.js application)
 
-The `portal/` directory is a self-hosted client and atelier application, not a marketing-site page. It runs on Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+, with its own lockfile, Docker image, CI checks and release cadence. Version 1.0.0 carries the KOKO identity into the signed-in experience:
+The `portal/` directory is a self-hosted client and atelier application, not a marketing-site page. It runs on Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+, with its own lockfile, Docker image, CI checks and release cadence. Version 1.1.0 carries the KOKO identity into the signed-in experience and adds customer self-service, commerce, payments, receipts, email operations and backup/restore:
 
 | Route | Purpose |
 | --- | --- |
-| `/login` | Local password + mandatory TOTP; Entra ID, Google and OIDC provider cards are present but disabled until configured |
+| `/login` | Staff local password + mandatory TOTP; Entra ID, Google and OIDC provider cards are present but disabled until configured |
+| `/signin`, `/signup` | Customer sign-in and self-service registration with email verification and terms acceptance |
+| `/account` | Customer dashboard: appointments, orders, quotes, receipts, announcements and profile |
+| `/book` | Public booking with service, timezone, live availability and optional deposit |
+| `/order` | Public cart and checkout with server-authoritative pricing and discount codes |
+| `/quote/[token]` | Tokenized quote review, acceptance and decline |
+| `/receipt/[token]` | Tokenized PDF receipt download and email delivery |
+| `/payment/return` | Stripe/Ziina return handling and payment status |
+| `/forgot-password`, `/reset-password`, `/verify-email` | Customer account recovery and verification |
 | `/setup` | First-administrator enrolment using the deployment bootstrap token, strong password and TOTP |
-| `/workspace` | Authenticated atelier shell: dashboard, clients, appointments, services, invoices, configuration, security and audit |
-| `/demo` | Synthetic Dubai atelier workspace with no database and no API access |
+| `/workspace` | Authenticated atelier shell: dashboard, clients, appointments, services, invoices, quotes, orders, booking, commerce, communications, experience, announcements, backups, configuration, security and audit |
+| `/demo` | Synthetic Dubai atelier workspace with no database and no API access, including every growth screen |
 | `/legal/privacy` | GDPR/UK GDPR, UAE PDPL and US state privacy notice |
 | `/legal/cookies` | Cookie and vendor inventory, including GA4, Clarity and PostHog |
 | `/legal/accessibility` | WCAG 2.2 AA conformance statement and feedback route |
@@ -100,7 +108,17 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 
 **Brand system.** Obsidian glass navigation, ivory paper surfaces, champagne-gold rules and Cormorant Garamond display type mirror the marketing site. Fonts and brand assets are served locally; there is no third-party font request. The shell reflows from 320 px phones through tablets, laptops and wide desktops, with a mobile header, 44 px targets, visible focus, reduced-motion support and print styles.
 
-**Security model.** Local credentials use Argon2id; TOTP is mandatory; authenticator seeds are encrypted with AES-256-GCM; sessions are opaque, hashed at rest, time-limited and revocable; CSRF tokens are separate from session cookies. PostgreSQL row-level security and tenant-scoped queries enforce isolation. Exact `Origin` checks, authenticated proxy ingress, durable rate limits, IPv4/IPv6 CIDR bans, nonce-based CSP, COOP/CORP, frame denial and `no-store` on sensitive responses complete the default-deny posture. The internal `aegis` schema, `AEGIS_*` environment names and `X-Aegis-*` trusted-proxy headers are retained for migration compatibility and are not user-facing branding.
+**Security model.** Staff credentials use Argon2id; TOTP is mandatory; authenticator seeds are encrypted with AES-256-GCM; sessions are opaque, hashed at rest, time-limited and revocable; CSRF tokens are separate from session cookies. Customer accounts use their own Argon2id credentials, `kdt_customer_session` cookie, `X-KDT-customer-csrf` header, email verification and tokenized recovery. Payment and email credentials are AES-256-GCM encrypted at rest and never returned to the browser. PostgreSQL row-level security and tenant-scoped queries enforce isolation. Exact `Origin` checks, authenticated proxy ingress, durable rate limits, IPv4/IPv6 CIDR bans, nonce-based CSP, COOP/CORP, frame denial and `no-store` on sensitive responses complete the default-deny posture. The internal `aegis` schema, `AEGIS_*` environment names and `X-Aegis-*` trusted-proxy headers are retained for migration compatibility and are not user-facing branding.
+
+**Growth features (v1.1).** Migration `004_growth_features.sql` adds customer accounts and sessions, login slides, booking settings, availability windows/exceptions/slots, quotes and quote items, payments and payment settings, email settings/templates/log, announcements, backups, tenant settings, catalog items, checkout settings, orders, order items, order status events and discount codes. Admin actions are dispatched through `POST /api/v1/admin` and cover `slides.*`, `booking.save`, `availability.*`, `quote.*`, `catalog.*`, `checkout.save`, `discount.*`, `order.status`, `payment.save`, `payment.test`, `email.save`, `email.test`, `template.*`, `announcement.*`, `locale.save` and `backup.*`. Every action is role-gated, tenant-scoped and audited.
+
+**Localization.** `lib/i18n.ts` holds fifteen complete locales with English as the default. Arabic and Farsi switch the document to RTL. The chosen locale is stored in a first-party cookie and applied by the public shell; staff can add a language and edit its strings from the Experience screen, so additional locales do not require a code change.
+
+**Commerce and payments.** `lib/commerce.ts` recomputes every cart line, tax amount and discount on the server; the browser cannot set a price. Discounts support fixed price, percentage off and zero-value carts, with expiry and availability windows. `lib/payments.ts` integrates Stripe hosted checkout and Ziina payment intents, verifies signed webhooks, rejects replays, completes orders idempotently and issues a dependency-free PDF receipt from `lib/receipt.ts`. Provider credentials are configured in the admin panel, not in environment variables.
+
+**Email.** `lib/email.ts` supports SMTP and Microsoft Graph, with a primary and secondary transport, per-event templates, variable substitution, delivery logging, test sends and resend. Failover is automatic when the primary transport errors. Email credentials are configured in the admin panel and encrypted at rest.
+
+**Backup and restore.** `lib/backup.ts` exports configuration and customer data into a passphrase-protected AES-256-GCM archive with a SHA-256 manifest and schema version. Import supports dry-run validation, selective table restore and row counts. Archives are never written to a public path; the admin downloads them directly and is responsible for off-site storage.
 
 **Analytics.** GA4, Microsoft Clarity and PostHog are integrated natively but disabled by default. Public identifiers are read server-side at runtime from `GA4_MEASUREMENT_ID`, `CLARITY_PROJECT_ID`, `POSTHOG_KEY` and `POSTHOG_HOST`, then exposed through `GET /api/v1/public/config`. No vendor script loads before affirmative analytics consent; Google Consent Mode v2, Global Privacy Control, input masking, PII-free events and immediate opt-out on withdrawal are enforced. The CSP adds vendor origins only when an identifier is configured.
 
@@ -127,7 +145,8 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 - 44×44 px targets, keyboard-operable menus, dialogs and lightbox, focus management and return.
 - Contrast verified by `scripts/check-contrast.js` (15 token pairs across both themes, all ≥ 4.5:1; gold text on light uses `#7A5A24`).
 - `scripts/check-a11y.js` scans 20 pages for missing alt text, unlabelled controls, duplicate ids, inline styles and heading order.
-- axe-core 4.10.2 runs across 15 pages × 2 themes × 1440/390 px, plus the appearance panel, with 0 violations. Reflow is checked from 320 px.
+- axe-core 4.10.2 runs across 15 marketing pages × 2 themes × 1440/390 px, plus the appearance panel, with 0 violations. Reflow is checked from 320 px.
+- The portal accessibility suite adds nine public account and booking routes at 320/768/1440 px and eight admin growth screens at 320/1440 px, all at zero violations with no horizontal overflow. Admin tables are focusable scroll regions so keyboard users can reach every column at narrow widths.
 - **axe-core 4.10.2 reports zero violations** on all 15 production pages at 1440 px and 390 px, plus the consent dialog, mobile menu and lightbox states.
 - Reduced motion, 200% zoom, reflow at 320 px and no page-level horizontal scroll at 390/768/1024/1440.
 
@@ -140,7 +159,7 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 | A03 Injection | No SQL, no shell, no template evaluation of user input; JSON body parsed with a 16 KB limit; output escaped; strict CSP with per-response nonce and no inline script/style |
 | A04 Insecure design | Deny-by-default headers, allow-listed methods, rate limits, origin checks, minimal data collection, threat model in `ARCHITECTURE.md` |
 | A05 Misconfiguration | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, no `X-Powered-By`; container non-root, read-only, `cap_drop: ALL`; systemd sandboxing |
-| A06 Vulnerable components | Zero runtime dependencies; Node 22 LTS; Dependabot and `npm audit` in CI |
+| A06 Vulnerable components | Marketing has zero runtime dependencies. Portal dependencies are pinned in `pnpm-lock.yaml`, audited in CI and limited to framework, PostgreSQL driver, Argon2, TOTP and Nodemailer; Node 22 LTS; Dependabot enabled |
 | A07 Identification failures | Portal local auth uses Argon2id, mandatory TOTP, encrypted seeds, opaque hashed sessions, revocation and step-up MFA; Entra ID, Google and generic OIDC are integration points pending provider credentials |
 | A08 Integrity failures | Deterministic build, committed output, CI runs tests and a container smoke test, signed releases by tag |
 | A09 Logging failures | Structured JSON logs, request ids, security events, RFC 5424 syslog forwarding over UDP/TCP/TLS, hashed IPs |
@@ -158,7 +177,7 @@ Events include `http.request`, `http.response`, `security.rate_limit`, `security
 
 Syslog forwarding uses RFC 5424 with structured data, over UDP, TCP or TLS. `SYSLOG_TLS_REJECT=1` verifies the collector certificate. The same records feed Splunk, Sentinel, QRadar, Wazuh, Graylog or rsyslog without custom parsing.
 
-The portal's authenticated **security and audit centre** adds filtering by event, actor, source IP and date, record inspection, hash-chain verification and guarded CSV export. It is never exposed on the public marketing site. Its append-only audit rows are separate from application logs and are HMAC-SHA256 chained. Production forwarding is collector-based: the operator routes container or systemd stdout to their SIEM/syslog pipeline, so the portal introduces no hosted logging vendor dependency.
+The portal's authenticated **security and audit centre** adds filtering by event, actor, source IP and date, record inspection, hash-chain verification and guarded CSV/JSON export. It is never exposed on the public marketing site. Its append-only audit rows are separate from application logs and are HMAC-SHA256 chained. Growth actions — customer signup, quote send/accept, order status, discount changes, payment/email settings, template changes, announcement changes, locale changes and backup export/import — write audit events with actor, tenant, correlation id and redacted context. Production forwarding is collector-based: the operator routes container or systemd stdout to their SIEM/syslog pipeline (Vector, Fluent Bit, rsyslog, Splunk Universal Forwarder), and the audit export provides a signed, filterable feed for ingestion. The portal introduces no hosted logging vendor dependency and never sends logs to a Manus service.
 
 ---
 
@@ -184,7 +203,7 @@ The portal's authenticated **security and audit centre** adds filtering by event
 | Local | `npm start` on `:8080` |
 | Portal — Docker | `bash portal/deploy/install.sh --method docker --domain …`; Next.js standalone, PostgreSQL 17, Caddy TLS, non-root/read-only containers |
 | Portal — VPS | `bash portal/deploy/install.sh --method bare-metal --domain …`; systemd units, local PostgreSQL, authenticated reverse-proxy headers |
-| Portal — local | `cd portal && pnpm install && pnpm dev`; `/demo` works without a database, `/workspace` requires PostgreSQL and a session |
+| Portal — local | `cd portal && pnpm install && pnpm dev`; `/demo` works without a database, while `/workspace`, `/signin`, `/book` and `/order` require PostgreSQL and a session where applicable |
 
 `install.sh` supports `--docker`, `--vps`, `--local`, `--domain`, `--email`, `--port`, `--no-tls`, `--yes`. It generates `IP_HASH_SALT`, writes a `0640` environment file and verifies `/healthz`.
 
@@ -219,11 +238,13 @@ docs/preview/         production screenshots
 install.sh            interactive installer
 Dockerfile · docker-compose.yml · .env.example
 portal/               independent KOKO client portal (Next.js, PostgreSQL)
-  app/                 routes: login, setup, workspace, demo, legal, docs
-  components/          auth, workspace, legal, consent, analytics
-  lib/                 API, auth, database, crypto, logging, consent
+  app/                 routes: signin/signup/account/book/order, quote/receipt/payment,
+                       login/setup/workspace/demo, legal, docs
+  components/          auth, public shell, workspace growth screens, legal, consent, analytics
+  lib/                 API, auth, customer, public, growth, commerce, payments,
+                       availability, email, receipt, backup, i18n, database, crypto, logging
   deploy/              Compose, Caddy, systemd, installer, migrations
-  tests/               Vitest security units + Playwright accessibility
+  tests/               Vitest units, PostgreSQL integration, Playwright accessibility
 ```
 
 ---
@@ -252,7 +273,8 @@ Deposit: 30%. Cancellation: 48 hours for a full refund, 24 hours to reschedule o
 | 3 | Client portal workspace, client/service/invoice records, branded legal centre | **Portal v1.0 complete** |
 | 4 | Local Argon2id + mandatory TOTP, RBAC, sessions, tenant isolation; Entra/Google/OIDC integration points | **Local auth complete; federation pending credentials** |
 | 5 | Audit centre with filters, verification and export; SIEM/syslog forwarding | **Audit centre complete; collector forwarding documented** |
-| 6 | Commerce (Stripe/Telr), email delivery, CMS, observability, penetration test | Not started |
+| 6 | Commerce (Stripe/Ziina), email delivery, receipts, backup/restore, customer self-service | **Portal v1.1 complete** |
+| 7 | CMS, observability, native portal syslog forwarder, penetration test, production launch | Not started |
 
 Architecture and threat model: `docs/context/ARCHITECTURE.md`. Decisions: `docs/context/DECISIONS.md`.
 
@@ -266,7 +288,7 @@ Architecture and threat model: `docs/context/ARCHITECTURE.md`. Decisions: `docs/
 4. **Domain** — confirm `kokodidthat.com`; update `ORIGIN` and redeploy if it changes.
 5. **Legal review** — privacy, cookies, terms and accessibility statement need UAE counsel sign-off.
 6. **Portal** — what system runs today; does it need SSO; which identity provider is primary.
-7. **Commerce** — payment provider (Stripe or Telr) and whether the shop launches with the site.
+7. **Commerce** — confirm Stripe and/or Ziina merchant accounts, webhook endpoints and whether deposits are mandatory for every service.
 8. **Social API access** — X API tier, Meta app review for Instagram/Facebook, token ownership.
 
 ---

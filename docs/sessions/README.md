@@ -9,6 +9,7 @@ A chronological record of every working session on this project: the prompt as w
 | [003](SESSION-003.md) | 2026-12-11 | Production marketing site: Cinema Noir, 15 pages, consent, APIs, deployment | Released as v1.0.0 |
 | [004](SESSION-004.md) | 2026-12-11 | Light/dark/system appearance and consent-gated Clarity + PostHog | Released as v1.1.0 |
 | [005](SESSION-005.md) | 2026-12-12 | KOKO client portal rebrand, legal centre, GA4/Clarity/PostHog analytics | Released as portal v1.0.0 |
+| [006](SESSION-006.md) | 2026-12-12 | Customer signup, booking, quotes, cart/checkout, Stripe/Ziina, receipts, email, 15 locales, backup/restore | Released as portal v1.1.0 |
 
 ## Format
 

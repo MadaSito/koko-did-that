@@ -2,6 +2,17 @@
 
 Back up the database and the cryptographic key material as separate encrypted artifacts with access controls. The database contains encrypted TOTP seeds but not the encryption key. Losing `AEGIS_ENCRYPTION_KEY` makes those factors unrecoverable. Losing or changing `AEGIS_AUDIT_KEY` prevents verification of the existing chain. Key rotation and versioned key envelopes are not implemented, so preserve the exact active keys for any retained backup.
 
+## Application-level encrypted export
+
+The admin workspace provides **Backups** (`/workspace`, or `/demo?view=backups` for the synthetic preview). An authorised administrator can export configuration and customer data as a passphrase-protected archive:
+
+- AES-256-GCM with a scrypt-derived key from the operator's passphrase.
+- A SHA-256 manifest and schema version inside the authenticated payload.
+- A dry-run validation that reports table names, row counts and rejected rows without writing anything.
+- A selective import that runs in a tenant-scoped transaction and audits the action.
+
+This archive is for configuration and customer-data portability, not a replacement for a PostgreSQL physical/logical backup. It does not include PostgreSQL roles, the migration ledger, Caddy certificates or the encryption/audit keys. Store the passphrase separately from the archive, keep the archive off-host, and test the restore into an isolated database before relying on it. Downloading the archive is audited; the portal does not retain a server-side copy.
+
 ## PostgreSQL logical backup
 
 Use the deployed administrator account for backup and restore, not the runtime role. From a protected checked-out deployment directory, write to a mode-700 backup directory. The container receives its administrator password from the existing environment without putting it on the command line:
@@ -43,4 +54,4 @@ Do not assume an audit `valid:true` result proves that no suffix was removed: an
 
 `bash deploy/export-source.sh /secure/aegisflow-source.tar.gz HEAD` exports a chosen committed source revision, including tracked app-context and session docs. It excludes uncommitted work and cannot replace a database backup. Review `git ls-files` before exporting to ensure no credential was accidentally tracked; `.gitignore` is preventive, not retroactive cleanup. Import/restore automation for historical context, screenshots, and release assets is deferred.
 
-Restore drills and backup command execution are **pending main run**. A documented command is not evidence of a completed backup or recoverability test.
+Restore drills and scheduled backup execution remain operator responsibilities. A documented command is not evidence of a completed backup or recoverability test.

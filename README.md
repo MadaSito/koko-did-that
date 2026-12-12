@@ -46,7 +46,7 @@ purposeful motion.
 
 ## The client portal
 
-The repository now includes a separate, self-hosted **KOKO DID THAT client and atelier portal** in [`portal/`](portal/). It carries the same obsidian, ivory and champagne-gold identity into a working operations workspace for appointments, clients, services, invoices, security and audit.
+The repository now includes a separate, self-hosted **KOKO DID THAT client and atelier portal** in [`portal/`](portal/). It carries the same obsidian, ivory and champagne-gold identity into a working customer and operations product: self-service accounts, localized public booking, quotes, cart and checkout, Stripe/Ziina payments, PDF receipts, email templates, announcements, encrypted backup/restore, security and audit.
 
 <p align="center">
   <img src="docs/preview/portal-dashboard.jpg" alt="KOKO DID THAT atelier portal dashboard with dark glass navigation and ivory workspace" width="72%">
@@ -59,9 +59,13 @@ The repository now includes a separate, self-hosted **KOKO DID THAT client and a
 
 | | |
 | --- | --- |
-| **Portal version** | 1.0.0 |
+| **Portal version** | 1.1.0 |
 | **Stack** | Next.js 16 · React 19 · TypeScript · PostgreSQL 17+ |
 | **Authentication** | Local password + mandatory TOTP; Entra ID, Google and OIDC configuration points |
+| **Customer journeys** | Signup, account, booking, quotes, cart, checkout, receipts and 15 locales |
+| **Payments** | Stripe and Ziina, configured and encrypted in the admin panel |
+| **Email** | SMTP or Microsoft Graph, primary/secondary failover, template centre and delivery log |
+| **Backup** | Passphrase-protected AES-256-GCM export, dry-run validation and selective restore |
 | **Analytics** | GA4, Microsoft Clarity and PostHog — consent-gated, server-configured |
 | **Compliance centre** | Privacy, cookies, accessibility and terms pages |
 | **Deployment** | Docker Compose, VPS/systemd or Hostinger Node |
@@ -317,11 +321,12 @@ Dockerfile · docker-compose.yml · .env.example
 | Social wall with curated fallback | Complete — live tokens required |
 | Docker / VPS / Hostinger deployment | Complete |
 | CI quality gates and container smoke test | Complete |
-| Client portal v1.0 (workspace, records, invoices) | Complete — see [`portal/`](portal/) |
+| Client portal v1.1 (workspace, customer accounts, booking, quotes, checkout) | Complete — see [`portal/`](portal/) |
 | Authentication (local MFA active; Entra ID, OIDC, Google integration points) | Complete for local MFA — provider credentials required |
 | Audit log centre with filtering, verification and export | Complete |
 | Portal GA4, Clarity and PostHog analytics | Complete — consent-gated; identifiers required |
-| Commerce and payments | Not started |
+| Stripe and Ziina payments, PDF receipts and email delivery | Complete — merchant credentials and sending domain required |
+| Encrypted backup and selective restore | Complete — production restore drill pending |
 
 Photography is AI-generated placeholder work and must be replaced before
 launch. Prices, address and WhatsApp number are placeholders. See

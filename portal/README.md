@@ -6,7 +6,7 @@ The portal has **no Manus runtime dependency, no Manus OAuth and no hosted ident
 
 ### Naming compatibility
 
-All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifiers retain the foundation's `aegis`/`aegisflow` names: the PostgreSQL schema, `AEGIS_*` environment variables, `X-Aegis-*` trusted-proxy headers, database name and systemd units. They are deliberately unchanged in v1.0 because renaming them requires a coordinated data and deployment migration. Browser-visible names were safely updated: the session cookie is `kdt_session` and the CSRF header is `X-KDT-CSRF`. See [`docs/README.md`](docs/README.md) for the compatibility record.
+All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifiers retain the foundation's `aegis`/`aegisflow` names: the PostgreSQL schema, `AEGIS_*` environment variables, `X-Aegis-*` trusted-proxy headers, database name and systemd units. They are deliberately unchanged in the v1.x line because renaming them requires a coordinated data and deployment migration. Browser-visible names were safely updated: the session cookie is `kdt_session` and the CSRF header is `X-KDT-CSRF`. See [`docs/README.md`](docs/README.md) for the compatibility record.
 
 ---
 
@@ -16,17 +16,37 @@ All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifier
 | --- | --- |
 | Branded client and atelier workspace | Complete |
 | Local authentication with mandatory TOTP | Complete |
+| Customer signup, sign-in, account and email verification | Complete |
+| Public booking, availability and configurable deposits | Complete |
+| Quotes with secure email delivery and customer acceptance | Complete |
+| Cart, checkout, orders and admin discount codes | Complete |
+| Stripe and Ziina payments with PDF receipts attached to email | Complete |
+| Email template centre with SMTP/Microsoft Graph primary and secondary | Complete |
+| Announcements, login slides and fifteen-locale public UI | Complete |
+| Encrypted backup, dry-run validation and selective restore | Complete |
 | Microsoft Entra ID, Google and generic OIDC | Integration points present; provider credentials required |
 | PostgreSQL tenant isolation with row-level security | Complete |
 | Audit centre with filtering, inspection, verification and export | Complete |
 | Google Analytics 4, Microsoft Clarity and PostHog | Native, consent-gated; identifiers required |
 | Privacy, cookie, accessibility and terms pages | Complete |
 | WCAG 2.2 AA design and automated checks | Complete for tested routes; manual audit recommended |
-| Live booking and payment capture | Roadmap |
 | Custom logo/font upload | Roadmap |
 | Application-native SIEM delivery worker | Deployment extension; export and structured logs provided |
 
 The public `/demo` workspace uses synthetic Dubai atelier records and cannot make live API calls. `/workspace` requires a real session; `/setup` enrols the first administrator with a one-time bootstrap token.
+
+### Customer growth features
+
+The public portal is a complete self-service surface, not a demo shell:
+
+- `/signup` creates a customer account with email verification and terms acceptance; `/signin` is linked from the staff sign-in page.
+- `/book` shows timezone-aware availability and enforces the service's deposit rule when the administrator enables one.
+- `/order` is a server-authoritative cart and checkout. Prices, tax and discount codes are recalculated on the server; the browser cannot submit its own totals.
+- `/account` lists appointments, orders, quotes, receipts and announcements for the signed-in customer.
+- `/quote/[token]` and `/receipt/[token]` are unguessable, time-limited token links delivered by email.
+- The header language switcher covers English, Arabic, French, Spanish, Portuguese, Hindi, Chinese, Farsi, Tagalog, Russian, Dutch, German, Polish, Italian and Turkish, with RTL for Arabic and Farsi. Administrators can add locales and edit strings from the Experience screen.
+
+The admin workspace adds Quotes, Orders, Booking, Commerce, Communications, Experience, Announcements and Backups screens. Payment and email credentials are entered there, encrypted with AES-256-GCM and never returned to the browser. Backups are passphrase-protected and validated with a dry run before any row is imported.
 
 ---
 
@@ -51,12 +71,15 @@ The portal is built around a default-deny, zero-trust posture. Every request is 
 
 - **Passwords:** Argon2id with per-user salts.
 - **MFA:** mandatory TOTP for local accounts; authenticator seeds encrypted with AES-256-GCM.
-- **Sessions:** opaque tokens, hashed at rest, eight-hour expiry, revocation and a separate CSRF token.
+- **Sessions:** separate staff and customer sessions; opaque tokens, hashed at rest, eight-hour expiry, revocation and distinct CSRF headers.
+- **Customer accounts:** email verification, tokenized password reset, per-account login throttling and no account enumeration in responses.
+- **Payments:** Stripe and Ziina credentials encrypted at rest; signed webhook verification, replay rejection and idempotent order completion.
+- **Backups:** AES-256-GCM archives with a passphrase-derived key, SHA-256 manifest, schema version and dry-run validation before import.
 - **Request integrity:** exact `Origin` checks, `SameSite` cookies, CSRF validation and `no-store` on sensitive responses.
 - **Tenant isolation:** PostgreSQL row-level security plus tenant-scoped queries and least-privilege roles.
 - **Abuse controls:** durable rate limits, challenge attempt limits, IPv4/IPv6 CIDR bans and trusted-proxy client-IP handling.
 - **Browser hardening:** nonce-based Content Security Policy with `strict-dynamic`, COOP/CORP, frame-ancestors denial, HSTS at the edge, strict referrer and permissions policies.
-- **Audit integrity:** append-only events linked by an HMAC-SHA256 hash chain, with server-side verification.
+- **Audit integrity:** append-only events linked by an HMAC-SHA256 hash chain, with server-side verification. Customer signup, quote, order, discount, payment, email, announcement, locale and backup actions are all audited.
 - **Logging:** structured JSON request and failure events with correlation IDs, status classes, durations and source IPs; no bodies, cookies, tokens, emails or database error text.
 - **Privacy:** consent-gated analytics, PII-free custom events, masked session recordings and Global Privacy Control enforcement.
 
@@ -123,7 +146,7 @@ The portal includes four branded legal pages:
 
 These pages describe the software’s intended practices and the KOKO atelier’s stated commitments. They are **not legal advice or a certification**. Before launch, the operator must confirm its legal entity, address, representative, hosting region, processors and retention, and have counsel review the pages. The ADA does not issue a compliance certificate; the accessibility statement is honest about that boundary.
 
-Accessibility is tested with axe-core at 320, 390, 768, 1024 and 1440 px on the demo, setup and legal routes, plus keyboard skip-link and consent-dialog tests. Manual screen-reader testing and a specialist audit are recommended before production.
+Accessibility is tested with axe-core at 320, 390, 768, 1024 and 1440 px on the demo, setup and legal routes, nine public account and booking routes, and eight admin growth screens, plus keyboard skip-link and consent-dialog tests. Admin tables are focusable scroll regions so every column remains reachable at 320 px. Manual screen-reader testing and a specialist audit are recommended before production.
 
 ---
 
@@ -239,11 +262,13 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium pnpm test:a11y
 ```text
 app/                     routes, metadata, legal pages, global styles
 components/auth/         branded sign-in and setup flow
-components/workspace/    atelier shell, dashboard, operations, audit, settings
+components/public/       public shell, language switcher, booking, cart and account UI
+components/workspace/    atelier shell, dashboard, operations, growth screens, audit, settings
 components/consent/      accessible banner and preferences dialog
 components/analytics/    consent-gated GA4, Clarity and PostHog loaders
 components/legal/        shared legal shell
-lib/                     auth, crypto, audit, database, logging, analytics config
+lib/                     auth, customer, public, growth, commerce, payments, availability,
+                         email, receipt, backup, i18n, crypto, audit, database, logging
 deploy/                  Docker Compose, Caddy, installer, systemd, PostgreSQL init
 docs/                    architecture, deployment, backup, verification and session records
 public/brand/            KOKO fonts, wordmarks, monogram and photography
@@ -254,9 +279,11 @@ tests/                   Vitest, Playwright and axe coverage
 
 ## Known boundaries
 
-- Live booking, payment capture, custom asset uploads and fully activated federation are roadmap items.
+- Custom asset uploads and fully activated federation are roadmap items.
 - The audit chain is tamper-evident, not immutable; a database administrator with the audit key can recompute it. Independent external checkpoints are a deployment control.
 - SIEM forwarding requires an operator-configured collector; no delivery worker is claimed.
+- Stripe and Ziina are integrated, but live payments require merchant accounts, webhook endpoints and a production smoke test.
+- Email deliverability depends on the operator's SMTP or Microsoft Graph tenant and verified sending domain.
 - Automated accessibility checks are not a substitute for manual assistive-technology testing or legal certification.
 - The legal pages require operator and counsel review before production.
 - `style-src 'unsafe-inline'` is retained for dynamic brand styling; scripts use nonces with `strict-dynamic`.
