@@ -121,7 +121,7 @@ Federated sign-in stays disabled until the operator supplies credentials and ver
 Suggested callback pattern:
 
 ```text
-https://your-portal.example/api/v1/auth/oidc/callback
+https://your-portal.example/api/v1/auth/sso/callback
 ```
 
 Provider-specific setup belongs in the deployment runbook and must be reviewed before exposure.
