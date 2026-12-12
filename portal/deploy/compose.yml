@@ -1,0 +1,110 @@
+name: aegisflow
+services:
+  postgres:
+    image: postgres:17-bookworm
+    user: "999:999"
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Generate .env with deploy/install.sh}
+      POSTGRES_DB: ${POSTGRES_DB:?Generate .env with deploy/install.sh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random administrator password}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Set a random runtime role password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=999,gid=999
+      - /var/run/postgresql:rw,noexec,nosuid,size=16m,uid=999,gid=999
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [database]
+
+  migrate:
+    image: aegisflow-tools:${AEGIS_VERSION:-0.1.0}
+    build:
+      context: ..
+      target: tools
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set administrator migration URL}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Set runtime role password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [database]
+
+  app:
+    image: aegisflow:${AEGIS_VERSION:-0.1.0}
+    build:
+      context: ..
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: ${DATABASE_URL:?Set the aegis_app runtime URL}
+      APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
+      SESSION_COOKIE_MODE: ${SESSION_COOKIE_MODE:-strict}
+      AEGIS_ENCRYPTION_KEY: ${AEGIS_ENCRYPTION_KEY:?Set a 64-hex encryption key}
+      AEGIS_AUDIT_KEY: ${AEGIS_AUDIT_KEY:?Set a separate 64-hex audit key}
+      TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET:?Set a random forwarding secret}
+      BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:?Set a high-entropy enrollment token}
+      GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
+      CLARITY_PROJECT_ID: ${CLARITY_PROJECT_ID:-}
+      POSTHOG_KEY: ${POSTHOG_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-https://us.i.posthog.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000
+      - /app/.next/cache:rw,noexec,nosuid,size=128m,uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    expose: ["3000"]
+    networks: [database, web]
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set a real public DNS name}
+      TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET:?Set a random forwarding secret}
+    ports: ["80:8080", "443:8443", "443:8443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs: [/tmp:rw,noexec,nosuid,size=32m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [web]
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+networks:
+  database:
+    internal: true
+  web:

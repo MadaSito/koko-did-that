@@ -1,0 +1,26 @@
+[Unit]
+Description=AegisFlow database migrations (administrator credentials, separate process)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=aegisflow
+Group=aegisflow
+WorkingDirectory=/opt/aegisflow/tools
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/aegisflow/migration.env
+# Install pnpm 10.18.0 system-wide and adjust this path to command -v pnpm.
+ExecStart=/usr/local/bin/pnpm db:migrate
+RemainAfterExit=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

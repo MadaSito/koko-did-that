@@ -1,0 +1,45 @@
+name: Version history
+on:
+  push:
+    branches: [main]
+    paths: [package.json, pnpm-lock.yaml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate semantic version and run checks
+        run: |
+          node -e 'const v=require("./package.json").version;if(!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v))process.exit(1)'
+          pnpm check
+          pnpm test
+          pnpm audit --prod --audit-level high
+      - name: Export versioned source and continuity documents
+        run: |
+          mkdir -p release-artifacts
+          if git ls-tree -r --name-only HEAD | grep -Ev '(^|/)\.env\.example$' | grep -Eq '(^|/)\.env($|\.)|(^|/)(runtime|migration)\.env$|\.(pem|key|p12|pfx)$'; then
+            echo 'Possible tracked credentials prevent source export; review the source revision.' >&2
+            exit 1
+          fi
+          VERSION=$(node -p 'require("./package.json").version')
+          git archive --format=tar.gz --prefix="aegisflow-$VERSION/" HEAD > "release-artifacts/aegisflow-$VERSION-source.tar.gz"
+          git log -1 --format='%H%n%s%n%cI' > release-artifacts/source-history.txt
+          printf 'Version: %s\n' "$VERSION" >> release-artifacts/source-history.txt
+          printf 'Database release record is operator-run after deployment, not attempted without a database.\n' >> release-artifacts/source-history.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: versioned-source-history
+          path: release-artifacts/
+          retention-days: 90
+# No Git push, production migration, Cosign signing, or automatic production release.

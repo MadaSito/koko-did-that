@@ -1,0 +1,33 @@
+[Unit]
+Description=AegisFlow standalone application
+After=network-online.target postgresql.service aegisflow-migrate.service
+Wants=network-online.target
+Requires=aegisflow-migrate.service
+
+[Service]
+Type=simple
+User=aegisflow
+Group=aegisflow
+WorkingDirectory=/opt/aegisflow/current
+EnvironmentFile=/etc/aegisflow/runtime.env
+# Replace with the actual system-wide Node 22 executable if necessary.
+ExecStart=/usr/bin/node /opt/aegisflow/current/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+# Node/V8 needs executable memory, so MemoryDenyWriteExecute is not enabled.
+ReadWritePaths=/opt/aegisflow/current/.next/cache
+
+[Install]
+WantedBy=multi-user.target

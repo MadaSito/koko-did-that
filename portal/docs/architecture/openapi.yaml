@@ -1,0 +1,635 @@
+openapi: 3.1.0
+info:
+  title: AegisFlow Phase 1 API
+  version: 0.1.0
+  description: |
+    Implemented foundation contract; local validation evidence is in docs/VERIFICATION.md.
+    One initialized workspace per deployment. Opaque cookie sessions, not JWT/API keys.
+    Exact Origin required on auth posts; session mutations and audited CSV export also require X-KDT-CSRF.
+    Production ingress must come through the authenticated proxy, which overwrites
+    X-Aegis-Proxy-Token and X-Aegis-Client-IP. These are infrastructure secrets,
+    never client SDK credentials. Current proxy/ban checks also apply to health.
+    All responses are no-store with X-Correlation-ID. JSON bodies are limited to 16 KiB.
+servers:
+  - url: /api/v1
+security:
+  - SessionCookie: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      security: []
+      summary: Check configuration and restricted database readiness
+      description: No session required; authenticated proxy ingress and bans still apply.
+      responses:
+        '200':
+          description: Application database ready (not provider/backup readiness)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database, phase]
+                properties:
+                  status: { const: ok }
+                  database: { const: ready }
+                  phase: { const: 1 }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/status:
+    get:
+      operationId: getAuthStatus
+      security: []
+      summary: Check whether initial workspace enrollment is complete
+      responses:
+        '200':
+          description: Initialization status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [initialized]
+                properties:
+                  initialized: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/bootstrap:
+    post:
+      operationId: beginBootstrap
+      security: []
+      summary: Authorize first administrator TOTP enrollment
+      description: |
+        Deployment token authorizes a five-minute origin/IP-bound challenge.
+        At most five factor-confirmation attempts. No session is granted here.
+        Secret/URI are returned only for enrollment and must never be logged.
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, name, email, password]
+              properties:
+                token: { type: string, maxLength: 512, writeOnly: true }
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+      responses:
+        '200':
+          description: Pending TOTP enrollment; not an authenticated session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, secret, uri]
+                properties:
+                  challengeId: { type: string, format: uuid }
+                  secret: { type: string, description: Sensitive Base32 TOTP enrollment seed }
+                  uri: { type: string, description: Sensitive otpauth enrollment URI }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/bootstrap/confirm:
+    post:
+      operationId: confirmBootstrap
+      security: []
+      summary: Confirm TOTP and create the first administrator session
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { $ref: '#/components/requestBodies/Confirmation' }
+      responses:
+        '200': { $ref: '#/components/responses/SessionIssued' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      operationId: beginLogin
+      security: []
+      summary: Verify password and begin mandatory MFA
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+      responses:
+        '200':
+          description: Five-minute origin/IP-bound MFA challenge, not a session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId]
+                properties:
+                  challengeId: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/mfa:
+    post:
+      operationId: confirmLoginMfa
+      security: []
+      summary: Confirm an unreplayed TOTP and issue a session
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { $ref: '#/components/requestBodies/Confirmation' }
+      responses:
+        '200': { $ref: '#/components/responses/SessionIssued' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/session:
+    get:
+      operationId: getSession
+      summary: Return active-session user and CSRF token
+      responses:
+        '200':
+          description: Active authenticated session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke current session and clear cookie
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      responses:
+        '200':
+          description: Session revoked, cookie expired with original cookie mode
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        default: { $ref: '#/components/responses/Error' }
+  /workspace:
+    get:
+      operationId: getWorkspace
+      summary: Read bounded live tenant workspace data
+      description: |
+        Business arrays max 500; privileged preview audit max 100, releases max 100.
+        Members receive empty audit/bans/sessions arrays. This is read-only foundation
+        data, not complete booking/payment orchestration or a ledger API.
+      responses:
+        '200':
+          description: Tenant-scoped workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointments, customers, services, invoices, audit, bans, sessions, brand, providers, releases]
+                properties:
+                  appointments: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  customers: { type: array, items: { $ref: '#/components/schemas/Customer' } }
+                  services: { type: array, items: { $ref: '#/components/schemas/Service' } }
+                  invoices: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
+                  audit: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+                  bans: { type: array, items: { $ref: '#/components/schemas/Ban' } }
+                  sessions: { type: array, items: { $ref: '#/components/schemas/SecuritySession' } }
+                  brand: { $ref: '#/components/schemas/Brand' }
+                  providers: { type: array, items: { $ref: '#/components/schemas/Provider' } }
+                  releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
+        default: { $ref: '#/components/responses/Error' }
+  /audit:
+    get:
+      operationId: listAudit
+      summary: Filter audit events (admin/security)
+      parameters:
+        - { $ref: '#/components/parameters/Search' }
+        - { $ref: '#/components/parameters/Action' }
+        - { $ref: '#/components/parameters/Outcome' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Newest matching events, bounded at 1000, no pagination cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, limit]
+                properties:
+                  events: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/AuditEvent' } }
+                  limit: { const: 1000 }
+        default: { $ref: '#/components/responses/Error' }
+  /audit/export:
+    get:
+      operationId: exportAudit
+      summary: Export filtered audit CSV (admin/security)
+      description: |
+        Bounded at 10000 newest matching rows, with spreadsheet formula escaping.
+        Appends audit.export after selecting exported rows. This authenticated GET
+        requires exact Origin and X-KDT-CSRF because it appends an audit event.
+        Export is not a complete backup or an immutable archive.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+        - { $ref: '#/components/parameters/Search' }
+        - { $ref: '#/components/parameters/Action' }
+        - { $ref: '#/components/parameters/Outcome' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: CSV columns id,timestamp,actor_id,session_id,source_ip,action,resource,outcome,correlation_id,sequence,previous_hash,hash
+          headers:
+            Content-Disposition: { schema: { type: string }, description: attachment; filename=aegis-audit.csv }
+          content:
+            text/csv:
+              schema: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: exportAuditBrowser
+      summary: Export filtered audit CSV (admin/security)
+      description: |
+        Bounded at 10000 newest matching rows, with spreadsheet formula escaping.
+        Appends audit.export after selecting exported rows. This browser-safe POST
+        requires exact Origin and X-KDT-CSRF because it appends an audit event.
+        Export is not a complete backup or an immutable archive.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+        - { $ref: '#/components/parameters/Search' }
+        - { $ref: '#/components/parameters/Action' }
+        - { $ref: '#/components/parameters/Outcome' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: CSV columns id,timestamp,actor_id,session_id,source_ip,action,resource,outcome,correlation_id,sequence,previous_hash,hash
+          headers:
+            Content-Disposition: { schema: { type: string }, description: attachment; filename=aegis-audit.csv }
+          content:
+            text/csv:
+              schema: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /audit/verify:
+    get:
+      operationId: verifyAudit
+      summary: Verify tenant HMAC chain against stored head (admin/security)
+      description: |
+        Tamper-evident, not immutable. Database administrators can alter history/head.
+        A separately retained external checkpoint is required to detect coordinated truncation.
+      responses:
+        '200':
+          description: Chain verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, checked, brokenAt, reason]
+                properties:
+                  valid: { type: boolean }
+                  checked: { type: integer, minimum: 0 }
+                  brokenAt: { type: [string, 'null'], format: uuid }
+                  reason: { type: [string, 'null'] }
+        default: { $ref: '#/components/responses/Error' }
+  /security/bans:
+    post:
+      operationId: createBan
+      summary: Create application-ingress IP/CIDR ban (admin/security)
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cidr, reason, durationHours]
+              properties:
+                cidr: { type: string, minLength: 1, maxLength: 64, description: Validated IPv4/IPv6 address or CIDR }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+                durationHours: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 8760, description: Null means no expiry }
+      responses:
+        '201':
+          description: Ban created and audit appended
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ban]
+                properties:
+                  ban: { $ref: '#/components/schemas/Ban' }
+        default: { $ref: '#/components/responses/Error' }
+  /security/bans/{id}:
+    delete:
+      operationId: releaseBan
+      summary: Release a ban without deleting history (admin/security)
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/Origin' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        default: { $ref: '#/components/responses/Error' }
+  /security/sessions/{id}:
+    delete:
+      operationId: revokeSession
+      summary: Revoke an individual active tenant session (admin/security)
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/Origin' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        default: { $ref: '#/components/responses/Error' }
+  /brand:
+    patch:
+      operationId: updateBrand
+      summary: Persist validated brand colors and derived foregrounds (admin only)
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      parameters:
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, primary, secondary, accent]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                primary: { $ref: '#/components/schemas/HexColor' }
+                secondary: { $ref: '#/components/schemas/HexColor' }
+                accent: { $ref: '#/components/schemas/HexColor' }
+      responses:
+        '200':
+          description: Stored brand, not an asset upload or legal accessibility certification
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [brand]
+                properties:
+                  brand: { $ref: '#/components/schemas/Brand' }
+        default: { $ref: '#/components/responses/Error' }
+  /releases:
+    get:
+      operationId: listReleases
+      summary: Read tenant release history (write through operator CLI only)
+      responses:
+        '200':
+          description: Latest 100 records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [releases]
+                properties:
+                  releases: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/Release' } }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: kdt_session
+      description: |
+        Opaque bearer session, hashed server-side, eight-hour expiry, HttpOnly.
+        Production Secure/Strict; explicit HTTPS preview Secure/None;
+        nonproduction loopback local Lax/non-Secure. No JWT or refresh token.
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-KDT-CSRF
+      description: Session-specific token from session/confirmation response; combine with cookie and exact Origin.
+  parameters:
+    Origin:
+      in: header
+      name: Origin
+      required: true
+      schema: { type: string, format: uri }
+      description: Must exactly equal configured APP_ORIGIN.
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    Search:
+      in: query
+      name: search
+      schema: { type: string, maxLength: 200 }
+      description: Matches action/resource/actor name/email/correlation ID/source IP/event ID.
+    Action:
+      in: query
+      name: action
+      schema: { type: string, maxLength: 100 }
+      description: Exact action filter.
+    Outcome:
+      in: query
+      name: outcome
+      schema: { type: string, enum: [success, failure, denied] }
+    From:
+      in: query
+      name: from
+      schema: { type: string }
+      description: YYYY-MM-DD or RFC3339 timestamp; inclusive lower bound.
+    To:
+      in: query
+      name: to
+      schema: { type: string }
+      description: YYYY-MM-DD or RFC3339 timestamp; date-only includes UTC day end.
+  requestBodies:
+    Confirmation:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [challengeId, code]
+            properties:
+              challengeId: { type: string, format: uuid }
+              code: { type: string, pattern: '^\d{6}$', writeOnly: true }
+  responses:
+    Error:
+      description: |
+        400 invalid input, 401 generic authentication failure, 403 permission/origin/CSRF/proxy/ban denial,
+        404 missing/unimplemented, 413 body too large, 415 JSON required,
+        429 rate limit, 503 generic unavailable. No internal database detail or secrets.
+      headers:
+        X-Correlation-ID: { schema: { type: string, format: uuid } }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, correlationId]
+            properties:
+              error: { type: string }
+              correlationId: { type: string, format: uuid }
+    SessionIssued:
+      description: MFA verified, opaque session issued; no plaintext bearer in JSON
+      headers:
+        Set-Cookie: { schema: { type: string }, description: kdt_session HttpOnly with configured Secure/SameSite mode and expiry }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Session' }
+    Ok:
+      description: Operation completed and audit event recorded
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Ok' }
+  schemas:
+    Ok:
+      type: object
+      required: [ok]
+      properties:
+        ok: { const: true }
+    User:
+      type: object
+      required: [id, tenantId, name, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, security, member] }
+    Session:
+      type: object
+      required: [user, csrfToken]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        csrfToken: { type: string, description: Sensitive per-session CSRF value, not the bearer cookie }
+    AuditEvent:
+      type: object
+      required: [id, timestamp, action, resource, outcome, correlationId, sourceIp, actorId, sessionId, sequence, hash, previousHash, metadata, actorName, actorEmail]
+      properties:
+        id: { type: string, format: uuid }
+        timestamp: { type: string, format: date-time }
+        action: { type: string }
+        resource: { type: string }
+        outcome: { type: string, enum: [success, failure, denied] }
+        correlationId: { type: string, format: uuid }
+        sourceIp: { type: string }
+        actorId: { type: [string, 'null'], format: uuid }
+        sessionId: { type: [string, 'null'], format: uuid }
+        sequence: { type: string, pattern: '^\d+$', description: PostgreSQL bigint serialized as a decimal string }
+        hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        previousHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        metadata: { type: object, additionalProperties: true }
+        actorName: { type: string }
+        actorEmail: { type: string }
+    Ban:
+      type: object
+      required: [id, cidr, reason, createdAt, expiresAt, releasedAt]
+      properties:
+        id: { type: string, format: uuid }
+        cidr: { type: string }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        releasedAt: { type: [string, 'null'], format: date-time }
+    SecuritySession:
+      type: object
+      required: [id, userName, userAgent, sourceIp, createdAt, expiresAt, current]
+      properties:
+        id: { type: string, format: uuid }
+        userName: { type: string }
+        userAgent: { type: string }
+        sourceIp: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        current: { type: boolean }
+    HexColor:
+      type: string
+      pattern: '^#[a-fA-F0-9]{6}$'
+    Brand:
+      type: object
+      required: [name, primary, secondary, accent, primaryForeground, secondaryForeground, accentForeground]
+      properties:
+        name: { type: string }
+        primary: { $ref: '#/components/schemas/HexColor' }
+        secondary: { $ref: '#/components/schemas/HexColor' }
+        accent: { $ref: '#/components/schemas/HexColor' }
+        primaryForeground: { type: string, enum: ['#000000', '#FFFFFF'] }
+        secondaryForeground: { type: string, enum: ['#000000', '#FFFFFF'] }
+        accentForeground: { type: string, enum: ['#000000', '#FFFFFF'] }
+    Provider:
+      type: object
+      required: [id, name, type, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [entra, google, oidc, saml] }
+        status: { const: unconfigured }
+    Release:
+      type: object
+      required: [id, version, description, commitSha, publishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: string }
+        description: { type: string }
+        commitSha: { type: [string, 'null'] }
+        publishedAt: { type: string, format: date-time }
+    Appointment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        customerId: { type: string, format: uuid, description: Stable customer association; email is not a unique key }
+        customerName: { type: string }
+        customerEmail: { type: string }
+        serviceName: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        duration: { type: integer }
+        status: { type: string, enum: [scheduled, completed, cancelled] }
+        amount: { type: number, description: Display major units from catalog price, not payment settlement }
+        staffName: { type: string, description: Empty foundation placeholder }
+    Customer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        joinedAt: { type: string, format: date-time }
+        status: { const: Active }
+        visits: { type: integer }
+        totalSpent: { type: number, description: Paid invoice total in display major units }
+    Service:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        category: { const: General }
+        duration: { type: integer }
+        price: { type: number }
+        currency: { type: string }
+        active: { type: boolean }
+        bookings: { type: integer }
+        revenue: { type: 'null', description: Not available; no settlement attribution is implemented }
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        customerName: { type: string }
+        customerEmail: { type: string }
+        serviceName: { type: string, description: Empty foundation placeholder }
+        amount: { type: number }
+        currency: { type: string }
+        status: { type: string, enum: [draft, issued, paid, void] }
+        issuedAt: { type: string, format: date-time }
+        dueAt: { type: [string, 'null'], format: date-time }

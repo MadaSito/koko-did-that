@@ -1,0 +1,8 @@
+onlyBuiltDependencies:
+  - argon2
+  - esbuild
+  - sharp
+ignoredBuiltDependencies:
+  - unrs-resolver
+overrides:
+  cross-spawn: 7.1.1
