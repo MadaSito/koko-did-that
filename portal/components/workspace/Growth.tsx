@@ -51,7 +51,16 @@ export function QuotesView({ ctx }: { ctx: WorkspaceContext }) {
    setOpen(false);
   } catch { /* notified */ } finally { setBusy(false); }
  }
- async function send(quote: Quote) { setBusy(true); try { const result = await run(ctx, 'quote.send', { id: quote.id }, 'Quote emailed.'); if (result && typeof result === 'object' && 'emailSent' in result && !result.emailSent) ctx.notify('Quote saved, but email delivery is not configured. Copy the quote link instead.', true); } catch { /* notified */ } finally { setBusy(false); } }
+ async function send(quote: Quote) {
+  setBusy(true);
+  try {
+   const result = await run(ctx, 'quote.send', { id: quote.id }, 'Quote emailed.') as { emailSent?: boolean; quoteUrl?: string } | null;
+   if (result && !result.emailSent) {
+    if (result.quoteUrl) { try { await navigator.clipboard?.writeText(result.quoteUrl); } catch { /* clipboard unavailable */ } }
+    ctx.notify(result.quoteUrl ? 'Quote saved. Email is not configured, so the secure quote link was copied.' : 'Quote saved, but email delivery is not configured.', true);
+   }
+  } catch { /* notified */ } finally { setBusy(false); }
+ }
  async function pdf(quote: Quote, kind: 'quote'|'invoice') {
   setBusy(true);
   try {
@@ -77,7 +86,13 @@ export function QuotesView({ ctx }: { ctx: WorkspaceContext }) {
  async function emailInvoice(quote: Quote) {
   if (!quote.invoiceId) return;
   setBusy(true);
-  try { const result = await run(ctx, 'invoice.send', { id: quote.invoiceId }, 'Invoice emailed with PDF.') as { emailSent?: boolean; invoiceUrl?: string } | null; if (result && !result.emailSent) ctx.notify('Invoice saved, but email delivery is not configured.', true); }
+  try {
+   const result = await run(ctx, 'invoice.send', { id: quote.invoiceId }, 'Invoice emailed with PDF.') as { emailSent?: boolean; invoiceUrl?: string } | null;
+   if (result && !result.emailSent) {
+    if (result.invoiceUrl) { try { await navigator.clipboard?.writeText(result.invoiceUrl); } catch { /* clipboard unavailable */ } }
+    ctx.notify(result.invoiceUrl ? 'Invoice saved. Email is not configured, so the payment link was copied.' : 'Invoice saved, but email delivery is not configured.', true);
+   }
+  }
   catch { /* notified */ } finally { setBusy(false); }
  }
  async function copyInvoiceLink(quote: Quote) {

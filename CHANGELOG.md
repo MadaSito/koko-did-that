@@ -16,6 +16,7 @@ Quote-to-cash release: branded PDF quotes and invoices, quote email with a PDF a
 - **Three-part names.** Customer registration, customer profiles, staff accounts and the first-administrator setup collect first name, last name and preferred name. Existing single-name records are backfilled by migration. Preferred name is used for greetings, quote and invoice recipient names, and staff lists, with localized labels in all fifteen public locales.
 - **Public invoice route and UI.** A noindex invoice page, PDF download and payment return flow for invoice payments, plus PDF and print access on accepted quotes.
 - **Email template.** A branded `invoice_sent` default template, seeded for existing tenants by migration and created on demand for new tenants.
+- **Manual link fallback.** If SMTP or Microsoft Graph is not configured, quote and invoice email actions copy the secure link to the clipboard and explain that delivery is unavailable, so staff can still share the document.
 
 ### Security
 
