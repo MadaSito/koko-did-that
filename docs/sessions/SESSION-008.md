@@ -27,7 +27,7 @@ The request was treated as a quote-to-cash release, not two isolated form change
 
 1. **One source of truth for amounts.** The invoice must copy quote lines, subtotal, tax, currency and notes on the server. The browser must never submit totals.
 2. **A document the client can keep.** The PDF must carry the KOKO brand, the document number, dates, line items, totals, notes and page numbers, and must be downloadable even after a quote is accepted or an invoice is paid.
-3. **A payment link that is safe in an email.** The public link must be unguessable, revocable by rotation, scoped to one invoice, read-only for contact data, and unable to expose other tenants' records.
+3. **A payment link that is safe in an email.** The public link must be unguessable, scoped to one document, read-only for contact data, and unable to expose other tenants' records.
 4. **Payment idempotency.** A customer who refreshes the return page, opens two tabs or pays twice must not produce a second completed payment or a second paid invoice.
 5. **Names that behave like names.** First, last and preferred name are separate fields. Preferred name is used for greetings and document recipients when supplied; legal or full name remains available for staff records. Existing single-name accounts must keep working after migration.
 
@@ -105,6 +105,7 @@ The PDF implementation was kept inside the application rather than calling a hos
 | PDF validation | Valid `%PDF-1.4`, three A4 pages, correct extracted text, paid invoice zero balance |
 | Accessibility | 86 passed, 1 skipped; quote and invoice views at 320/768/1440 px and all admin views at 320/1440 px, no axe violations and no horizontal overflow |
 | `pnpm audit --prod` | No known production vulnerabilities |
+| GitHub Actions | `CI` and `Portal CI` both completed successfully for commit `4edfab8` |
 | Live demos | Marketing `:8080`, portal `:3000` and restored portal `:3001` remained available |
 
 ---
