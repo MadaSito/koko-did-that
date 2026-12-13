@@ -5,7 +5,7 @@ import { Bell, CalendarDays, Download, FileText, LoaderCircle, LogOut, Mail, Rec
 import { PublicShell } from './PublicShell';
 import { useI18n } from '@/components/i18n/LocaleProvider';
 
-type Account = { id: string; name: string; email: string; phone: string; verified: boolean; createdAt: string };
+type Account = { id: string; name: string; firstName: string; lastName: string; preferredName: string; displayName: string; email: string; phone: string; verified: boolean; createdAt: string };
 type Appointment = { id: string; serviceName: string; startsAt: string; endsAt: string; status: string; paymentStatus: string; depositCents: number; notes: string };
 type Quote = { id: string; number: string; title: string; status: string; currency: string; totalCents: number; depositCents: number; expiresAt: string | null; createdAt: string; items: { description: string; quantity: number; unitPriceCents: number; totalCents: number }[] };
 type Payment = { id: string; provider: string; status: string; amountCents: number; currency: string; receiptNumber: string | null; paidAt: string | null; createdAt: string };
@@ -24,7 +24,7 @@ export function Account() {
  const [error, setError] = useState('');
  const [notice, setNotice] = useState('');
  const [busy, setBusy] = useState(false);
- const [profile, setProfile] = useState({ name: '', phone: '' });
+ const [profile, setProfile] = useState({ firstName: '', lastName: '', preferredName: '', phone: '' });
  const panelHeading = useRef<HTMLHeadingElement>(null);
 
  async function load() {
@@ -36,7 +36,7 @@ export function Account() {
   const response = await fetch('/api/v1/customer/dashboard', { cache: 'no-store' });
   const data = await response.json();
   if (!response.ok) { setError(typeof data.error === 'string' ? data.error : 'Your account could not be loaded.'); setState('error'); return; }
-  setDashboard(data); setProfile({ name: data.account.name ?? '', phone: data.account.phone ?? '' }); setState('ready');
+  setDashboard(data); setProfile({ firstName: data.account.firstName ?? '', lastName: data.account.lastName ?? '', preferredName: data.account.preferredName ?? '', phone: data.account.phone ?? '' }); setState('ready');
  }
 
  useEffect(() => { load().catch(() => { setError('Your account could not be loaded. Please try again.'); setState('error'); }); }, []);
@@ -84,7 +84,7 @@ export function Account() {
  ];
 
  return <PublicShell>
-  <div className="kdt-account-header"><div><p className="kdt-public-kicker">Client account</p><h1>Good to see you, {dashboard.account.name.split(' ')[0]}.</h1><p className="kdt-muted">{dashboard.account.email}{dashboard.account.verified ? ' · Verified' : ' · Email not yet verified'}</p></div><button type="button" className="kdt-button secondary" onClick={signOut} disabled={busy}><LogOut size={15} aria-hidden="true" />{t('signOut')}</button></div>
+  <div className="kdt-account-header"><div><p className="kdt-public-kicker">Client account</p><h1>Good to see you, {dashboard.account.displayName || dashboard.account.firstName || dashboard.account.name.split(' ')[0]}.</h1><p className="kdt-muted">{dashboard.account.email}{dashboard.account.verified ? ' · Verified' : ' · Email not yet verified'}</p></div><button type="button" className="kdt-button secondary" onClick={signOut} disabled={busy}><LogOut size={15} aria-hidden="true" />{t('signOut')}</button></div>
   {notice && <div className="kdt-success" role="status" style={{ marginBottom: 14 }}>{notice}</div>}
   {error && <div className="kdt-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
   <div className="kdt-account-shell">
@@ -110,7 +110,7 @@ export function Account() {
 
     {tab === 'announcements' && <div className="kdt-account-list">{dashboard.announcements.length ? dashboard.announcements.map(item => <article className="kdt-announcement" key={item.id}><h3>{item.title}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{item.body}</p><p className="kdt-small kdt-muted">{when(item.createdAt)}</p></article>) : <p className="kdt-muted">No announcements right now.</p>}</div>}
 
-    {tab === 'profile' && <form className="kdt-form" onSubmit={saveProfile} style={{ maxWidth: 560 }}><div className="kdt-form-row"><label className="kdt-field"><span>{t('fullName')}</span><input required minLength={2} maxLength={100} autoComplete="name" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} /></label><label className="kdt-field"><span>{t('phone')}</span><input type="tel" maxLength={40} autoComplete="tel" value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} /></label></div><label className="kdt-field"><span>{t('email')}</span><input value={dashboard.account.email} readOnly disabled /><small>Contact the atelier if you need to change your email address.</small></label><button className="kdt-button" type="submit" disabled={busy} style={{ justifySelf: 'start' }}>{busy ? <LoaderCircle size={16} className="kdt-spin" aria-hidden="true" /> : null}Save profile</button></form>}
+    {tab === 'profile' && <form className="kdt-form" onSubmit={saveProfile} style={{ maxWidth: 560 }}><div className="kdt-form-row"><label className="kdt-field"><span>{t('firstName')}</span><input required minLength={1} maxLength={50} autoComplete="given-name" value={profile.firstName} onChange={e => setProfile(p => ({ ...p, firstName: e.target.value }))} /></label><label className="kdt-field"><span>{t('lastName')}</span><input required minLength={1} maxLength={50} autoComplete="family-name" value={profile.lastName} onChange={e => setProfile(p => ({ ...p, lastName: e.target.value }))} /></label></div><div className="kdt-form-row"><label className="kdt-field"><span>{t('preferredName')}</span><input maxLength={50} autoComplete="nickname" value={profile.preferredName} onChange={e => setProfile(p => ({ ...p, preferredName: e.target.value }))} /><small>Leave blank to use your first name.</small></label><label className="kdt-field"><span>{t('phone')}</span><input type="tel" maxLength={40} autoComplete="tel" value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} /></label></div><label className="kdt-field"><span>{t('email')}</span><input value={dashboard.account.email} readOnly disabled /><small>Contact the atelier if you need to change your email address.</small></label><button className="kdt-button" type="submit" disabled={busy} style={{ justifySelf: 'start' }}>{busy ? <LoaderCircle size={16} className="kdt-spin" aria-hidden="true" /> : null}Save profile</button></form>}
    </section>
   </div>
  </PublicShell>;

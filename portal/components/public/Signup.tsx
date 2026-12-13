@@ -19,7 +19,7 @@ export function Signup() {
   if (password !== confirm) { setError('Passwords do not match.'); return; }
   setBusy(true);
   try {
-   const response = await fetch('/api/v1/customer/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(form.get('name') ?? ''), email: String(form.get('email') ?? ''), phone: String(form.get('phone') ?? ''), password, terms: form.get('terms') === 'on' }) });
+   const response = await fetch('/api/v1/customer/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ firstName: String(form.get('firstName') ?? ''), lastName: String(form.get('lastName') ?? ''), preferredName: String(form.get('preferredName') ?? ''), email: String(form.get('email') ?? ''), phone: String(form.get('phone') ?? ''), password, terms: form.get('terms') === 'on' }) });
    const result = await response.json();
    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'We could not create your account.');
    setDone({ verificationSent: Boolean(result.verificationSent) });
@@ -36,7 +36,11 @@ export function Signup() {
    <p className="kdt-muted" style={{ margin: '0 0 24px', lineHeight: 1.7 }}>{t('signupSubtitle')}</p>
    {error && <div className="kdt-error" role="alert">{error}</div>}
    <form className="kdt-form" onSubmit={submit} style={{ marginTop: 18 }}>
-    <label className="kdt-field"><span>{t('fullName')}</span><input name="name" autoComplete="name" minLength={2} maxLength={100} required placeholder="Layla Al Mansoori" /></label>
+    <div className="kdt-form-row">
+     <label className="kdt-field"><span>{t('firstName')}</span><input name="firstName" autoComplete="given-name" minLength={1} maxLength={50} required placeholder="Layla" /></label>
+     <label className="kdt-field"><span>{t('lastName')}</span><input name="lastName" autoComplete="family-name" minLength={1} maxLength={50} required placeholder="Al Mansoori" /></label>
+    </div>
+    <label className="kdt-field"><span>{t('preferredName')}</span><input name="preferredName" autoComplete="nickname" maxLength={50} placeholder="How we should greet you" /><small>Leave blank to use your first name.</small></label>
     <div className="kdt-form-row">
      <label className="kdt-field"><span>{t('email')}</span><input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" /></label>
      <label className="kdt-field"><span>{t('phone')}</span><input name="phone" type="tel" autoComplete="tel" maxLength={40} placeholder="+971 50 000 0000" /></label>

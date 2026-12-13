@@ -22,9 +22,11 @@ All user-facing surfaces are branded **KOKO DID THAT**. Some internal identifier
 | Local authentication with mandatory TOTP | Complete |
 | Customer signup, sign-in, account and email verification | Complete |
 | Public booking, availability and configurable deposits | Complete |
-| Quotes with secure email delivery and customer acceptance | Complete |
+| Quotes with branded PDF, secure email attachment and customer acceptance | Complete |
+| Quote-to-invoice conversion with payable public invoice links | Complete |
 | Cart, checkout, orders and admin discount codes | Complete |
 | Stripe and Ziina payments with PDF receipts attached to email | Complete |
+| First name, last name and preferred name on customer and staff accounts | Complete |
 | Email template centre with SMTP/Microsoft Graph primary and secondary | Complete |
 | Announcements, login slides and fifteen-locale public UI | Complete |
 | Encrypted backup, dry-run validation and selective restore | Complete |
@@ -54,6 +56,17 @@ The public `/demo` workspace uses synthetic Dubai atelier records and cannot mak
 
 Provider credentials, DNS and outbound network access are deployment responsibilities. No provider credential is shipped in this repository.
 
+### Quote-to-cash and names (v1.3)
+
+- **Quote PDF.** Open a quote in Growth and choose **PDF** to download a branded A4 document with line items, subtotal, tax, total, deposit, notes, expiry and page numbers. The same document is used for email.
+- **Email the quote.** **Email quote** creates a fresh secure review token, marks the quote sent, attaches the PDF and sends it through the configured primary or secondary transport. The customer can accept or decline from `/quote/[token]`.
+- **Create the invoice.** A sent or accepted quote can be converted once into an issued invoice with a 0–365 day due date. Line items, tax, currency and notes are copied server-side; repeating the action returns the existing invoice.
+- **Send and pay the invoice.** **Email invoice** attaches the invoice PDF and creates the secure payment link at `/invoice/[token]`. The public page shows the amount due and opens Stripe or Ziina checkout. Paid invoices stay readable and downloadable with a zero balance.
+- **Duplicate-payment protection.** Invoice payment creation is serialized per invoice. A second payment on a paid invoice is recorded as `duplicate` and audited, and an in-flight checkout blocks a second attempt for 30 minutes.
+- **Names.** Customer signup, customer profile, staff creation/editing and first-administrator setup collect first name, last name and preferred name. Preferred name is used in greetings and document recipients when present; labels are translated in all fifteen locales.
+
+PDFs are generated inside the application; no hosted document service or new runtime dependency is used. The v1.3 document path uses built-in Latin/WinAnsi fonts, so non-Latin scripts need a future embedded Unicode font and shaping engine.
+
 ### Customer growth features
 
 The public portal is a complete self-service surface, not a demo shell:
@@ -62,7 +75,7 @@ The public portal is a complete self-service surface, not a demo shell:
 - `/book` shows timezone-aware availability and enforces the service's deposit rule when the administrator enables one.
 - `/order` is a server-authoritative cart and checkout. Prices, tax and discount codes are recalculated on the server; the browser cannot submit its own totals.
 - `/account` lists appointments, orders, quotes, receipts and announcements for the signed-in customer.
-- `/quote/[token]` and `/receipt/[token]` are unguessable, time-limited token links delivered by email.
+- `/quote/[token]`, `/invoice/[token]` and `/receipt/[token]` are unguessable token links delivered by email; invoice links are created on first send and can be re-shared by staff.
 - The header language switcher covers English, Arabic, French, Spanish, Portuguese, Hindi, Chinese, Farsi, Tagalog, Russian, Dutch, German, Polish, Italian and Turkish, with RTL for Arabic and Farsi. Administrators can add locales and edit strings from the Experience screen.
 
 The admin workspace adds Quotes, Orders, Booking, Commerce, Communications, Experience, Announcements and Backups screens. Payment and email credentials are entered there, encrypted with AES-256-GCM and never returned to the browser. Backups are passphrase-protected and validated with a dry run before any row is imported.
@@ -92,7 +105,8 @@ The portal is built around a default-deny, zero-trust posture. Every request is 
 - **MFA:** mandatory TOTP for local accounts; authenticator seeds encrypted with AES-256-GCM.
 - **Sessions:** separate staff and customer sessions; opaque tokens, hashed at rest, eight-hour expiry, revocation and distinct CSRF headers.
 - **Customer accounts:** email verification, tokenized password reset, per-account login throttling and no account enumeration in responses.
-- **Payments:** Stripe and Ziina credentials encrypted at rest; signed webhook verification, replay rejection and idempotent order completion.
+- **Payments:** Stripe and Ziina credentials encrypted at rest; signed webhook verification, replay rejection and idempotent order completion. Invoice payments use a per-invoice lock and a 30-minute pending guard; a second payment on a paid invoice becomes an audited `duplicate` rather than a second credit.
+- **Documents and public links:** quote and invoice tokens are 256-bit values stored as SHA-256 hashes. Invoices also keep an AES-256-GCM encrypted copy for staff re-sharing. Public invoice responses omit customer email, PDFs are generated server-side and filenames are sanitized.
 - **Backups:** AES-256-GCM archives with a passphrase-derived key, SHA-256 manifest, schema version and dry-run validation before import.
 - **Request integrity:** exact `Origin` checks, `SameSite` cookies, CSRF validation and `no-store` on sensitive responses.
 - **Tenant isolation:** PostgreSQL row-level security plus tenant-scoped queries and least-privilege roles.
@@ -165,7 +179,7 @@ The portal includes four branded legal pages:
 
 These pages describe the software’s intended practices and the KOKO atelier’s stated commitments. They are **not legal advice or a certification**. Before launch, the operator must confirm its legal entity, address, representative, hosting region, processors and retention, and have counsel review the pages. The ADA does not issue a compliance certificate; the accessibility statement is honest about that boundary.
 
-Accessibility is tested with axe-core at 320, 390, 768, 1024 and 1440 px on the demo, setup and legal routes, nine public account and booking routes, and eight admin growth screens, plus keyboard skip-link and consent-dialog tests. Admin tables are focusable scroll regions so every column remains reachable at 320 px. Manual screen-reader testing and a specialist audit are recommended before production.
+Accessibility is tested with axe-core at 320, 390, 768, 1024 and 1440 px on the demo, setup and legal routes, nine public account and booking routes, mocked quote and invoice views, and eight admin growth screens, plus keyboard skip-link and consent-dialog tests. The v1.3 run reports 86 passed and 1 skipped. Quote, invoice and admin tables are focusable scroll regions so every column remains reachable at 320 px. Manual screen-reader testing and a specialist audit are recommended before production.
 
 ---
 
@@ -287,7 +301,7 @@ components/consent/      accessible banner and preferences dialog
 components/analytics/    consent-gated GA4, Clarity and PostHog loaders
 components/legal/        shared legal shell
 lib/                     auth, customer, public, growth, commerce, payments, availability,
-                         email, receipt, backup, i18n, crypto, audit, database, logging
+                         email, receipt, documents, backup, i18n, crypto, audit, database, logging
 deploy/                  Docker Compose, Caddy, installer, systemd, PostgreSQL init
 docs/                    architecture, deployment, backup, verification and session records
 public/brand/            KOKO fonts, wordmarks, monogram and photography
@@ -302,6 +316,7 @@ tests/                   Vitest, Playwright and axe coverage
 - The audit chain is tamper-evident, not immutable; a database administrator with the audit key can recompute it. Independent external checkpoints are a deployment control.
 - SIEM forwarding requires an operator-configured collector; no delivery worker is claimed.
 - Stripe and Ziina are integrated, but live payments require merchant accounts, webhook endpoints and a production smoke test.
+- Quote and invoice PDFs use built-in Helvetica/WinAnsi fonts; non-Latin scripts are not correctly typeset until a Unicode font and shaping engine are embedded.
 - Email deliverability depends on the operator's SMTP or Microsoft Graph tenant and verified sending domain.
 - Automated accessibility checks are not a substitute for manual assistive-technology testing or legal certification.
 - The legal pages require operator and counsel review before production.

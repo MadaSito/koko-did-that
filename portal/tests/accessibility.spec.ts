@@ -113,6 +113,43 @@ for (const route of ['/signin', '/signup', '/book', '/order', '/account', '/forg
   }
 }
 
+const quoteFixture = {
+  quote: {
+    id: '11111111-1111-4111-8111-111111111111', number: 'KDT-Q-2026-000123', title: 'Bridal styling · March wedding',
+    notes: 'Includes a private trial and wedding-day styling.', status: 'sent', currency: 'AED', subtotalCents: 420000,
+    taxCents: 21000, totalCents: 441000, depositCents: 110250, expiresAt: '2027-01-15T12:00:00Z',
+    createdAt: '2026-12-07T09:00:00Z', customerName: 'Layla Al Mansoori', businessName: 'KOKO DID THAT',
+    items: [{ description: 'Bridal trial and direction', quantity: 1, unitPriceCents: 420000, totalCents: 420000 }],
+    providers: { stripe: true, ziina: false },
+  },
+};
+const invoiceFixture = {
+  invoice: {
+    id: '22222222-2222-4222-8222-222222222222', number: 'KDT-I-2026-000124', status: 'issued', currency: 'AED',
+    notes: 'Thank you for choosing the atelier.', subtotalCents: 420000, taxCents: 21000, totalCents: 441000,
+    dueAt: '2026-12-27T12:00:00Z', issuedAt: '2026-12-13T09:00:00Z', paidAt: null, createdAt: '2026-12-13T09:00:00Z',
+    customerName: 'Layla Al Mansoori', businessName: 'KOKO DID THAT',
+    items: [{ description: 'Bridal styling and finishing', quantity: 1, unitPriceCents: 420000, totalCents: 420000 }],
+    providers: { stripe: true, ziina: false },
+  },
+};
+
+for (const entry of [
+  { route: '/quote/test-token', api: '**/api/v1/public/quote?*', payload: quoteFixture, heading: 'Bridal styling · March wedding' },
+  { route: '/invoice/test-token', api: '**/api/v1/public/invoice?*', payload: invoiceFixture, heading: 'Invoice KDT-I-2026-000124' },
+]) {
+  for (const size of [sizes[0], sizes[2], sizes[4]]) {
+    test(`${entry.route}: ${size.name} WCAG AA and no horizontal overflow`, async ({ page }) => {
+      await page.route(entry.api, route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(entry.payload) }));
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(entry.route);
+      await expect(page.getByRole('heading', { level: 1, name: entry.heading })).toBeVisible();
+      await expect(page.getByRole('link', { name: /download pdf/i })).toBeVisible();
+      await scan(page);
+    });
+  }
+}
+
 for (const view of ['quotes', 'orders', 'catalog', 'booking', 'commerce', 'communications', 'experience', 'announcements', 'backups', 'storage', 'users', 'integrations']) {
   for (const size of [sizes[0], sizes[4]]) {
     test(`/demo?view=${view}: ${size.name} WCAG AA and no horizontal overflow`, async ({ page }) => {

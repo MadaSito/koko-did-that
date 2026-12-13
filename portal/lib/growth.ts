@@ -3,13 +3,15 @@ import { z } from 'zod';
 import type { PoolClient } from 'pg';
 import { appendAudit } from './audit';
 import { ApiError, bodyWithLimit, requireRole, response, uuid, type Auth, type RequestContext } from './http';
-import { encryptValue, randomToken, tokenHash } from './crypto';
+import { decryptValue, encryptValue, randomToken, tokenHash } from './crypto';
 import { config } from './config';
 import { sendEmail, sendTemplateEmail } from './email';
 import { exportBackup, decryptBackup, restoreBackup, backupSummary } from './backup';
 import { translationKeys } from './i18n';
 import { providerStatus } from './payments';
 import { adminExtraAction, adminExtraData } from './admin-extra';
+import { businessDocumentPdf, documentFilename } from './documents';
+import { invoiceDocumentForClient, invoicePublicUrl, quoteDocumentForClient } from './document-service';
 
 const role = (auth: Auth) => requireRole(auth, ['admin']);
 const opsRole = (auth: Auth) => requireRole(auth, ['admin', 'member']);
@@ -17,6 +19,10 @@ const mask = (value: string) => value ? '••••••••' : '';
 const dateValue = z.string().datetime({ offset: true }).nullable().optional();
 const optionalText = (max: number) => z.string().trim().max(max).default('');
 const moneyCents = z.number().int().min(0).max(100_000_000);
+function pdfResponse(pdf: Uint8Array, filename: string): Response {
+ const body = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
+ return new Response(body, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
 export async function growthData(client: PoolClient, auth: Auth) {
  const t = auth.user.tenantId;
  const slides = (await client.query('SELECT id,eyebrow,title,body,image_url AS "imageUrl",cta_label AS "ctaLabel",cta_url AS "ctaUrl",sort_order AS "sortOrder",active,starts_at AS "startsAt",ends_at AS "endsAt" FROM aegis.login_slides WHERE tenant_id=$1 ORDER BY sort_order,created_at', [t])).rows;
@@ -24,7 +30,7 @@ export async function growthData(client: PoolClient, auth: Auth) {
  const windows = (await client.query('SELECT id,weekday,start_time AS "startTime",end_time AS "endTime",active FROM aegis.availability_windows WHERE tenant_id=$1 ORDER BY weekday,start_time', [t])).rows;
  const exceptions = (await client.query('SELECT id,date,closed,start_time AS "startTime",end_time AS "endTime",note FROM aegis.availability_exceptions WHERE tenant_id=$1 ORDER BY date DESC LIMIT 200', [t])).rows;
  const slots = (await client.query('SELECT id,date,start_time AS "startTime",end_time AS "endTime",service_id AS "serviceId",capacity,active FROM aegis.availability_slots WHERE tenant_id=$1 ORDER BY date,start_time LIMIT 500', [t])).rows;
- const quotes = (await client.query(`SELECT q.id,q.number,q.title,q.notes,q.status,q.currency,q.subtotal_cents AS "subtotalCents",q.tax_cents AS "taxCents",q.total_cents AS "totalCents",q.deposit_cents AS "depositCents",q.expires_at AS "expiresAt",q.sent_at AS "sentAt",q.created_at AS "createdAt",COALESCE(c.name,'') AS "customerName",COALESCE(c.email,'') AS "customerEmail",q.customer_id AS "customerId",COALESCE(json_agg(json_build_object('id',qi.id,'description',qi.description,'quantity',qi.quantity,'unitPriceCents',qi.unit_price_cents,'totalCents',qi.total_cents) ORDER BY qi.sort_order) FILTER (WHERE qi.id IS NOT NULL),'[]') AS items FROM aegis.quotes q LEFT JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id LEFT JOIN aegis.quote_items qi ON qi.quote_id=q.id AND qi.tenant_id=q.tenant_id WHERE q.tenant_id=$1 GROUP BY q.id,c.name,c.email ORDER BY q.created_at DESC LIMIT 500`, [t])).rows;
+ const quotes = (await client.query(`SELECT q.id,q.number,q.title,q.notes,q.status,q.currency,q.subtotal_cents AS "subtotalCents",q.tax_cents AS "taxCents",q.total_cents AS "totalCents",q.deposit_cents AS "depositCents",q.expires_at AS "expiresAt",q.sent_at AS "sentAt",q.created_at AS "createdAt",COALESCE(c.name,'') AS "customerName",COALESCE(c.email,'') AS "customerEmail",q.customer_id AS "customerId",i.id AS "invoiceId",COALESCE(i.number,'') AS "invoiceNumber",COALESCE(i.status,'') AS "invoiceStatus",COALESCE(json_agg(json_build_object('id',qi.id,'description',qi.description,'quantity',qi.quantity,'unitPriceCents',qi.unit_price_cents,'totalCents',qi.total_cents) ORDER BY qi.sort_order) FILTER (WHERE qi.id IS NOT NULL),'[]') AS items FROM aegis.quotes q LEFT JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id LEFT JOIN aegis.quote_items qi ON qi.quote_id=q.id AND qi.tenant_id=q.tenant_id LEFT JOIN aegis.invoices i ON i.quote_id=q.id AND i.tenant_id=q.tenant_id WHERE q.tenant_id=$1 GROUP BY q.id,c.name,c.email,i.id ORDER BY q.created_at DESC LIMIT 500`, [t])).rows;
  const payments = (await client.query('SELECT id,provider,status,amount_cents AS "amountCents",currency,description,receipt_number AS "receiptNumber",paid_at AS "paidAt",created_at AS "createdAt" FROM aegis.payments WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 500', [t])).rows;
  const payment = (await client.query('SELECT stripe_enabled AS "stripeEnabled",stripe_publishable_key AS "stripePublishableKey",stripe_secret_enc AS "stripeSecretEnc",stripe_webhook_secret_enc AS "stripeWebhookSecretEnc",ziina_enabled AS "ziinaEnabled",ziina_token_enc AS "ziinaTokenEnc",ziina_webhook_secret_enc AS "ziinaWebhookSecretEnc",ziina_test_mode AS "ziinaTestMode",currency FROM aegis.payment_settings WHERE tenant_id=$1', [t])).rows[0];
  const paymentSettings = payment ? { stripeEnabled: payment.stripeEnabled, stripePublishableKey: payment.stripePublishableKey, hasStripeSecret: Boolean(payment.stripeSecretEnc), hasStripeWebhook: Boolean(payment.stripeWebhookSecretEnc), ziinaEnabled: payment.ziinaEnabled, hasZiinaToken: Boolean(payment.ziinaTokenEnc), hasZiinaWebhook: Boolean(payment.ziinaWebhookSecretEnc), ziinaTestMode: payment.ziinaTestMode, currency: payment.currency } : null;
@@ -85,21 +91,86 @@ export async function adminAction(client: PoolClient, auth: Auth, context: Reque
     for (const [index,item] of input.items.entries()) await client.query('INSERT INTO aegis.quote_items(id,tenant_id,quote_id,description,quantity,unit_price_cents,total_cents,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),t,input.id,item.description,item.quantity,item.unitPriceCents,Math.round(item.quantity*item.unitPriceCents),index]);
     await audit('quote.updated', `quote:${input.id}`, { totalCents: total }); return response({ id: input.id, totalCents: total });
    }
+   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`quote-number:${t}`]);
    const { rows: seq } = await client.query('SELECT count(*)::int + 1 AS n FROM aegis.quotes WHERE tenant_id=$1', [t]);
    const id = randomUUID(), number = `KDT-Q-${new Date().getUTCFullYear()}-${String(seq[0].n).padStart(6, '0')}`, publicToken = randomToken();
    await client.query('INSERT INTO aegis.quotes(id,tenant_id,customer_id,number,title,notes,status,currency,subtotal_cents,tax_cents,total_cents,deposit_cents,public_token_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,\'draft\',$7,$8,$9,$10,$11,$12,$13)',[id,t,customerId,number,input.title,input.notes,input.currency,subtotal,tax,total,deposit,tokenHash(publicToken),input.expiresAt ?? null]);
    for (const [index,item] of input.items.entries()) await client.query('INSERT INTO aegis.quote_items(id,tenant_id,quote_id,description,quantity,unit_price_cents,total_cents,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),t,id,item.description,item.quantity,item.unitPriceCents,Math.round(item.quantity*item.unitPriceCents),index]);
    await audit('quote.created', `quote:${id}`, { totalCents: total }); return response({ id, number, totalCents: total, publicToken }, 201);
   }
+  case 'quote.pdf': {
+   opsRole(auth); const id = uuid(String(d.id ?? ''));
+   const document = await quoteDocumentForClient(client, t, id);
+   if (!document) throw new ApiError(404, 'Quote not found');
+   await audit('quote.pdf_generated', `quote:${id}`);
+   return pdfResponse(businessDocumentPdf(document), documentFilename('quote', document.number));
+  }
   case 'quote.send': {
    opsRole(auth); const id = uuid(String(d.id ?? ''));
-   const quote = (await client.query('SELECT q.id,q.number,q.title,q.currency,q.total_cents AS "totalCents",q.expires_at AS "expiresAt",q.status,c.name AS "customerName",c.email AS "customerEmail" FROM aegis.quotes q JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id WHERE q.id=$1 AND q.tenant_id=$2', [id,t])).rows[0];
+   const quote = (await client.query('SELECT q.id,q.number,q.title,q.currency,q.total_cents AS "totalCents",q.expires_at AS "expiresAt",q.status,COALESCE(NULLIF(a.preferred_name,\'\'),NULLIF(a.first_name,\'\'),c.name) AS "customerName",c.email AS "customerEmail" FROM aegis.quotes q JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id LEFT JOIN aegis.customer_accounts a ON a.id=c.customer_account_id AND a.tenant_id=c.tenant_id WHERE q.id=$1 AND q.tenant_id=$2', [id,t])).rows[0];
    if (!quote) throw new ApiError(404, 'Quote not found'); if (!quote.customerEmail) throw new ApiError(400, 'The customer has no email address');
    const token = randomToken(); await client.query("UPDATE aegis.quotes SET public_token_hash=$1,status='sent',sent_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$2 AND tenant_id=$3", [tokenHash(token),id,t]);
    const quoteUrl = `${config().origin}/quote/${token}`;
-   const result = await sendTemplateEmail({ tenantId: t, to: quote.customerEmail, templateKey: 'quote_sent', variables: { business_name: 'KOKO DID THAT', customer_name: quote.customerName, quote_number: quote.number, total: `${quote.currency} ${(Number(quote.totalCents)/100).toFixed(2)}`, expires_at: quote.expiresAt ? new Date(quote.expiresAt).toLocaleDateString('en', { dateStyle: 'medium' }) : 'No expiry', quote_url: quoteUrl } });
-   await audit('quote.sent', `quote:${id}`, { emailSent: result.sent, provider: result.provider ?? 'none' });
-   return response({ ok: true, emailSent: result.sent, errorCode: result.errorCode ?? null, quoteUrl });
+   const document = await quoteDocumentForClient(client, t, id, quoteUrl);
+   if (!document) throw new ApiError(404, 'Quote not found');
+   const pdf = businessDocumentPdf(document);
+   const result = await sendTemplateEmail({ tenantId: t, to: quote.customerEmail, templateKey: 'quote_sent', variables: { business_name: document.brand.businessName, customer_name: quote.customerName, quote_number: quote.number, total: `${quote.currency} ${(Number(quote.totalCents)/100).toFixed(2)}`, expires_at: quote.expiresAt ? new Date(quote.expiresAt).toLocaleDateString('en', { dateStyle: 'medium' }) : 'No expiry', quote_url: quoteUrl }, attachments: [{ filename: documentFilename('quote', String(quote.number)), content: pdf, contentType: 'application/pdf' }] });
+   await audit('quote.sent', `quote:${id}`, { emailSent: result.sent, provider: result.provider ?? 'none', pdfAttached: true });
+   return response({ ok: true, emailSent: result.sent, errorCode: result.errorCode ?? null, quoteUrl, pdfAttached: true });
+  }
+  case 'quote.invoice': {
+   opsRole(auth); const id = uuid(String(d.id ?? ''));
+   const dueDays = z.number().int().min(0).max(365).default(14).parse(d.dueDays ?? 14);
+   const quote = (await client.query('SELECT q.id,q.customer_id AS "customerId",q.number,q.title,q.notes,q.currency,q.subtotal_cents AS "subtotalCents",q.tax_cents AS "taxCents",q.total_cents AS "totalCents",q.status FROM aegis.quotes q WHERE q.id=$1 AND q.tenant_id=$2 FOR UPDATE', [id,t])).rows[0];
+   if (!quote) throw new ApiError(404, 'Quote not found');
+   if (!['sent','accepted'].includes(String(quote.status))) throw new ApiError(409, 'Send or accept the quote before creating an invoice');
+   if (Number(quote.totalCents) <= 0) throw new ApiError(400, 'An invoice requires a positive total');
+   const existing = (await client.query('SELECT id,number,public_token_enc FROM aegis.invoices WHERE quote_id=$1 AND tenant_id=$2', [id,t])).rows[0];
+   if (existing) return response({ alreadyExists: true, invoiceId: existing.id, invoiceNumber: existing.number, invoiceUrl: invoicePublicUrl(existing.public_token_enc, existing.id) });
+   const invoiceId = randomUUID(), token = randomToken();
+   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`invoice-number:${t}`]);
+   const { rows: seq } = await client.query('SELECT count(*)::int + 1 AS n FROM aegis.invoices WHERE tenant_id=$1', [t]);
+   const number = `KDT-I-${new Date().getUTCFullYear()}-${String(seq[0].n).padStart(6, '0')}`;
+   await client.query("INSERT INTO aegis.invoices(id,tenant_id,customer_id,quote_id,number,total_cents,subtotal_cents,tax_cents,currency,status,due_at,notes,public_token_hash,public_token_enc,issued_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'issued',clock_timestamp()+make_interval(days=>$10),$11,$12,$13,clock_timestamp(),$14)", [invoiceId,t,quote.customerId,id,number,quote.totalCents,quote.subtotalCents,quote.taxCents,quote.currency,dueDays,quote.notes,tokenHash(token),encryptValue(token,`invoice.public.token.${invoiceId}`),auth.user.id]);
+   await client.query('INSERT INTO aegis.invoice_items(id,tenant_id,invoice_id,description,quantity,unit_price_cents,total_cents,sort_order) SELECT gen_random_uuid(),tenant_id,$1,description,quantity,unit_price_cents,total_cents,sort_order FROM aegis.quote_items WHERE quote_id=$2 AND tenant_id=$3 ORDER BY sort_order', [invoiceId,id,t]);
+   const invoiceUrl = `${config().origin}/invoice/${token}`;
+   await audit('invoice.created', `invoice:${invoiceId}`, { quoteNumber: String(quote.number), totalCents: Number(quote.totalCents), dueDays });
+   return response({ invoiceId, invoiceNumber: number, invoiceUrl }, 201);
+  }
+  case 'invoice.send': {
+   opsRole(auth); const id = uuid(String(d.id ?? ''));
+   const invoice = (await client.query('SELECT i.id,i.number,i.status,i.currency,i.total_cents AS "totalCents",i.due_at AS "dueAt",i.public_token_enc,COALESCE(NULLIF(a.preferred_name,\'\'),NULLIF(a.first_name,\'\'),c.name) AS "customerName",COALESCE(c.email,\'\') AS "customerEmail" FROM aegis.invoices i JOIN aegis.customers c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id LEFT JOIN aegis.customer_accounts a ON a.id=c.customer_account_id AND a.tenant_id=c.tenant_id WHERE i.id=$1 AND i.tenant_id=$2 FOR UPDATE OF i', [id,t])).rows[0];
+   if (!invoice) throw new ApiError(404, 'Invoice not found');
+   if (String(invoice.status) === 'paid') throw new ApiError(409, 'Paid invoices cannot be resent');
+   if (!invoice.customerEmail) throw new ApiError(400, 'The customer has no email address');
+   let token = '';
+   try { token = invoice.public_token_enc ? decryptValue(String(invoice.public_token_enc), `invoice.public.token.${id}`) : ''; } catch { token = ''; }
+   if (!token) {
+    token = randomToken();
+    await client.query('UPDATE aegis.invoices SET public_token_hash=$1,public_token_enc=$2,updated_at=clock_timestamp() WHERE id=$3 AND tenant_id=$4', [tokenHash(token), encryptValue(token, `invoice.public.token.${id}`), id, t]);
+   }
+   const invoiceUrl = `${config().origin}/invoice/${token}`;
+   const document = await invoiceDocumentForClient(client, t, id, invoiceUrl);
+   if (!document) throw new ApiError(404, 'Invoice not found');
+   const result = await sendTemplateEmail({ tenantId: t, to: invoice.customerEmail, templateKey: 'invoice_sent', variables: { business_name: document.brand.businessName, customer_name: invoice.customerName, invoice_number: invoice.number, total: `${invoice.currency} ${(Number(invoice.totalCents)/100).toFixed(2)}`, due_at: invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString('en', { dateStyle: 'medium' }) : 'On receipt', invoice_url: invoiceUrl }, attachments: [{ filename: documentFilename('invoice', String(invoice.number)), content: businessDocumentPdf(document), contentType: 'application/pdf' }] });
+   await client.query('UPDATE aegis.invoices SET sent_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2', [id,t]);
+   await audit('invoice.sent', `invoice:${id}`, { emailSent: result.sent, provider: result.provider ?? 'none', pdfAttached: true });
+   return response({ ok: true, emailSent: result.sent, errorCode: result.errorCode ?? null, invoiceUrl, pdfAttached: true });
+  }
+  case 'invoice.pdf': {
+   opsRole(auth); const id = uuid(String(d.id ?? ''));
+   const document = await invoiceDocumentForClient(client, t, id);
+   if (!document) throw new ApiError(404, 'Invoice not found');
+   await audit('invoice.pdf_generated', `invoice:${id}`);
+   return pdfResponse(businessDocumentPdf(document), documentFilename('invoice', document.number));
+  }
+  case 'invoice.link': {
+   opsRole(auth); const id = uuid(String(d.id ?? ''));
+   const invoice = (await client.query('SELECT id,number,public_token_enc FROM aegis.invoices WHERE id=$1 AND tenant_id=$2', [id,t])).rows[0];
+   if (!invoice) throw new ApiError(404, 'Invoice not found');
+   const url = invoicePublicUrl(String(invoice.public_token_enc ?? ''), id);
+   if (!url) throw new ApiError(409, 'Email the invoice once to create its secure payment link');
+   return response({ invoiceId: id, invoiceNumber: invoice.number, invoiceUrl: url });
   }
   case 'quote.status': {
    opsRole(auth); const id = uuid(String(d.id ?? '')), status = z.enum(['draft','sent','accepted','declined','expired']).parse(d.status);

@@ -241,3 +241,13 @@ Architecture and design decisions, in the order they were made. Format: context 
 **Decision.** Rebrand every user-facing surface to KOKO DID THAT and keep the internal identifiers stable. Document the distinction in the portal README and application context. Session and CSRF names were changed to `kdt_session` and `X-KDT-CSRF` because they are browser-visible and safely versioned with the application.
 
 **Consequence.** Existing deployments and migration history remain compatible. A future rename can be planned as a dedicated schema/configuration migration with rollback and data verification, rather than being smuggled into a branding release.
+
+---
+
+### ADR-025 — Generate quote and invoice PDFs in-process, and make invoice payment idempotent
+
+**Context.** The client asked for branded quote PDFs, quote email with an attachment and payable invoices. Sending documents through a hosted PDF service would add an external processor, a data-transfer boundary and a runtime dependency to a self-hosted product. Allowing a second payment completion would double-credit an invoice and corrupt the audit trail.
+
+**Decision.** Build the PDF objects inside `lib/documents.ts` with no runtime dependency and generate documents from tenant-scoped records. Store only a SHA-256 hash of each public token for lookup; invoices also keep an AES-256-GCM encrypted token so staff can re-share an existing link. Serialize invoice payment creation with a per-invoice advisory lock and a row lock, reject a second payment on a paid invoice, record a blocked attempt as `duplicate`, and audit `payment.duplicate_blocked`. Protect an in-flight checkout with a 30-minute pending guard.
+
+**Consequence.** The portal remains portable and self-hosted, and invoice state cannot be double-credited through concurrent requests. The first PDF implementation uses built-in Helvetica/WinAnsi fonts; Arabic and CJK typesetting require a later Unicode font and shaping engine. That limitation is documented in the release notes, README and application context rather than hidden.

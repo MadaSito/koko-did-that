@@ -11,6 +11,7 @@ import { sendEmail } from './email';
 import { ALLOWED_EVENTS, assertPublicHttpsUrl, emitEvent, encryptWebhookSecret, newWebhookSecret, redeliverWebhook, sendTestWebhook } from './webhooks';
 import { STORAGE_PROVIDERS, decodeStorageConfig, encodeStorageConfig, mergeStorageConfig, publicStorageConfig, storageValidation, testStorage, uploadToDefaultStorage, uploadToStorage, type StorageConfig, type StorageProvider } from './storage';
 import { logError } from './logger';
+import { personName } from './names';
 
 const admin = (auth: Auth) => requireRole(auth,['admin']);
 const text = (max: number) => z.string().trim().max(max).default('');
@@ -62,7 +63,7 @@ export async function adminExtraData(client: PoolClient, auth: Auth) {
  const backup = (await client.query('SELECT storage_connection_id AS "storageConnectionId",schedule,hour_utc AS "hourUtc",day_of_week AS "dayOfWeek",day_of_month AS "dayOfMonth",retention_days AS "retentionDays",retention_count AS "retentionCount",enabled,passphrase_enc AS "passphraseEnc",last_run_at AS "lastRunAt",next_run_at AS "nextRunAt" FROM aegis.backup_settings WHERE tenant_id=$1',[t])).rows[0];
  const backupSettings = backup ? { storageConnectionId: backup.storageConnectionId, schedule: backup.schedule, hourUtc: backup.hourUtc, dayOfWeek: backup.dayOfWeek, dayOfMonth: backup.dayOfMonth, retentionDays: backup.retentionDays, retentionCount: backup.retentionCount, enabled: backup.enabled, hasPassphrase: Boolean(backup.passphraseEnc), lastRunAt: backup.lastRunAt, nextRunAt: backup.nextRunAt } : null;
  const backupRuns = (await client.query('SELECT r.id,r.backup_id AS "backupId",COALESCE(s.name,\'Local only\') AS "storageName",r.trigger,r.status,r.remote_key AS "remoteKey",r.size_bytes AS "sizeBytes",r.error,r.started_at AS "startedAt",r.completed_at AS "completedAt",r.created_at AS "createdAt" FROM aegis.backup_runs r LEFT JOIN aegis.storage_connections s ON s.id=r.storage_connection_id AND s.tenant_id=r.tenant_id WHERE r.tenant_id=$1 ORDER BY r.created_at DESC LIMIT 100',[t])).rows;
- const users = (await client.query('SELECT id,name,display_name AS "displayName",email,role,disabled,auth_source AS "authSource",(totp_secret<>\'\') AS "mfaEnabled",must_change_password AS "mustChangePassword",last_login_at AS "lastLoginAt",password_set_at AS "passwordSetAt",created_at AS "createdAt",external_subject AS "externalSubject" FROM aegis.users WHERE tenant_id=$1 ORDER BY created_at',[t])).rows;
+ const users = (await client.query('SELECT id,name,first_name AS "firstName",last_name AS "lastName",preferred_name AS "preferredName",COALESCE(NULLIF(preferred_name,\'\'),NULLIF(first_name,\'\'),display_name,name) AS "displayName",email,role,disabled,auth_source AS "authSource",(totp_secret<>\'\') AS "mfaEnabled",must_change_password AS "mustChangePassword",last_login_at AS "lastLoginAt",password_set_at AS "passwordSetAt",created_at AS "createdAt",external_subject AS "externalSubject" FROM aegis.users WHERE tenant_id=$1 ORDER BY created_at',[t])).rows;
  const providerRows = (await client.query('SELECT id,type,display_name,enabled,status,config_enc,domains,default_role,last_tested_at,last_error FROM aegis.identity_providers WHERE tenant_id=$1 ORDER BY type',[t])).rows;
  const identityProviders = providerRows.map(row => {
   const safe = safeConfig(row.config_enc,`identity.${row.id}`,['clientSecret']);
@@ -216,31 +217,43 @@ export async function adminExtraAction(client: PoolClient, auth: Auth, context: 
 
   case 'users.create': {
    admin(auth);
-   const input = z.object({ name: z.string().trim().min(2).max(100), email: z.email().max(254).transform(v=>v.trim().toLowerCase()), role: z.enum(['admin','security','member']), password: z.string().min(12).max(128).optional(), sendInvite: z.boolean().default(true) }).strict().parse(d);
+   const input = z.object({ firstName: z.string().trim().max(50).optional(), lastName: z.string().trim().max(50).optional(), preferredName: z.string().trim().max(50).optional(), name: z.string().trim().max(100).optional(), email: z.email().max(254).transform(v=>v.trim().toLowerCase()), role: z.enum(['admin','security','member']), password: z.string().min(12).max(128).optional(), sendInvite: z.boolean().default(true) }).strict().parse(d);
+   const person = personName(input);
+   if (!person) throw new ApiError(400, 'First name and last name are required');
    const exists = await client.query('SELECT 1 FROM aegis.users WHERE tenant_id=$1 AND lower(email)=lower($2)',[t,input.email]);
    if (exists.rowCount) throw new ApiError(409,'A user with that email already exists');
    const id = randomUUID(), password = input.password ?? newPassword(), factor = newFactor(input.email);
-   await client.query('INSERT INTO aegis.users(id,tenant_id,name,display_name,email,password_hash,totp_secret,last_totp_counter,role,disabled,auth_source,must_change_password,password_set_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,-1,$8,false,\'local\',true,clock_timestamp(),$9)',[id,t,input.name,input.name,input.email,await passwordHash(password),encryptSeed(factor.secret),input.role,auth.user.id]);
+   await client.query('INSERT INTO aegis.users(id,tenant_id,name,first_name,last_name,preferred_name,display_name,email,password_hash,totp_secret,last_totp_counter,role,disabled,auth_source,must_change_password,password_set_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,-1,$11,false,\'local\',true,clock_timestamp(),$12)',[id,t,person.name,person.firstName,person.lastName,person.preferredName,person.displayName,input.email,await passwordHash(password),encryptSeed(factor.secret),input.role,auth.user.id]);
    let resetUrl: string | null = null;
    if (input.sendInvite) {
     const token = randomToken(); resetUrl = `${config().origin}/workspace/reset-password?token=${encodeURIComponent(token)}`;
     await client.query("INSERT INTO aegis.staff_tokens(id,tenant_id,user_id,kind,token_hash,expires_at,created_by) VALUES($1,$2,$3,'invite',$4,clock_timestamp()+interval '72 hours',$5)",[randomUUID(),t,id,tokenHash(token),auth.user.id]);
-    await sendEmail({ tenantId:t,to:input.email,subject:'Your KOKO DID THAT portal account',html:`<p>Hello ${input.name},</p><p>An account has been created for you. Set your password using the secure link below. Your administrator will provide your one-time authenticator secret separately.</p><p><a href="${resetUrl}">Set your password</a></p><p>This link expires in 72 hours.</p>`,text:`Set your password: ${resetUrl}`,templateKey:'staff_invite' }).catch(()=>undefined);
+    await sendEmail({ tenantId:t,to:input.email,subject:'Your KOKO DID THAT portal account',html:`<p>Hello ${person.displayName},</p><p>An account has been created for you. Set your password using the secure link below. Your administrator will provide your one-time authenticator secret separately.</p><p><a href="${resetUrl}">Set your password</a></p><p>This link expires in 72 hours.</p>`,text:`Set your password: ${resetUrl}`,templateKey:'staff_invite' }).catch(()=>undefined);
    }
    await audit(client,auth,context,'user.created',`user:${id}`,{ role: input.role, invite: input.sendInvite });
    return response({ id, email: input.email, password, totpSecret: factor.secret, totpUri: factor.uri, resetUrl },201);
   }
   case 'users.update': {
    admin(auth);
-   const input = z.object({ id: z.uuid(), name: z.string().trim().min(2).max(100).optional(), displayName: z.string().trim().max(100).optional(), role: z.enum(['admin','security','member']).optional(), disabled: z.boolean().optional() }).strict().parse(d);
-   const target = (await client.query('SELECT id,role,disabled FROM aegis.users WHERE id=$1 AND tenant_id=$2',[input.id,t])).rows[0];
+   const input = z.object({ id: z.uuid(), firstName: z.string().trim().max(50).optional(), lastName: z.string().trim().max(50).optional(), preferredName: z.string().trim().max(50).optional(), name: z.string().trim().max(100).optional(), role: z.enum(['admin','security','member']).optional(), disabled: z.boolean().optional() }).strict().parse(d);
+   const target = (await client.query('SELECT id,name,first_name AS "firstName",last_name AS "lastName",preferred_name AS "preferredName",role,disabled FROM aegis.users WHERE id=$1 AND tenant_id=$2',[input.id,t])).rows[0];
    if (!target) throw new ApiError(404,'User not found');
    if (input.id === auth.user.id && (input.disabled === true || (input.role && input.role !== 'admin'))) throw new ApiError(400,'You cannot disable or demote your own administrator account');
    if ((input.disabled === true || (input.role && input.role !== 'admin')) && target.role === 'admin') {
     const admins = await client.query("SELECT count(*)::int AS n FROM aegis.users WHERE tenant_id=$1 AND role='admin' AND NOT disabled",[t]);
     if (admins.rows[0].n <= 1) throw new ApiError(400,'At least one active administrator is required');
    }
-   await client.query('UPDATE aegis.users SET name=COALESCE($1,name),display_name=COALESCE($2,display_name),role=COALESCE($3,role),disabled=COALESCE($4,disabled),updated_at=clock_timestamp() WHERE id=$5 AND tenant_id=$6',[input.name ?? null,input.displayName ?? null,input.role ?? null,input.disabled ?? null,input.id,t]);
+   let person: ReturnType<typeof personName> = null;
+   if (input.firstName !== undefined || input.lastName !== undefined || input.preferredName !== undefined || input.name !== undefined) {
+    person = personName({
+     firstName: input.firstName !== undefined ? input.firstName : target.firstName,
+     lastName: input.lastName !== undefined ? input.lastName : target.lastName,
+     preferredName: input.preferredName !== undefined ? input.preferredName : target.preferredName,
+     name: input.name ?? target.name,
+    });
+    if (!person) throw new ApiError(400, 'First name and last name are required');
+   }
+   await client.query('UPDATE aegis.users SET name=COALESCE($1,name),first_name=COALESCE($2,first_name),last_name=COALESCE($3,last_name),preferred_name=COALESCE($4,preferred_name),display_name=COALESCE($5,display_name),role=COALESCE($6,role),disabled=COALESCE($7,disabled),updated_at=clock_timestamp() WHERE id=$8 AND tenant_id=$9',[person?.name ?? null,person?.firstName ?? null,person?.lastName ?? null,person?.preferredName ?? null,person?.displayName ?? null,input.role ?? null,input.disabled ?? null,input.id,t]);
    if (input.disabled === true) await client.query('UPDATE aegis.sessions SET revoked_at=clock_timestamp() WHERE user_id=$1 AND tenant_id=$2 AND revoked_at IS NULL',[input.id,t]);
    await audit(client,auth,context,'user.updated',`user:${input.id}`,{ role: input.role ?? target.role, disabled: input.disabled ?? target.disabled }); return response({ ok: true });
   }

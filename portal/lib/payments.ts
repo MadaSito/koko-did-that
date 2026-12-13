@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { config } from './config';
 import { database, transaction } from './db';
 import { decryptValue, encryptValue, randomToken, safeEqual, sha256Hex, tokenHash } from './crypto';
@@ -6,6 +7,7 @@ import { appendAudit } from './audit';
 import { logError } from './logger';
 import { sendTemplateEmail } from './email';
 import { receiptPdf, type ReceiptData } from './receipt';
+import { emitEvent } from './webhooks';
 
 export type Provider = 'stripe' | 'ziina';
 export type PaymentSettings = {
@@ -23,12 +25,14 @@ export async function providerStatus(tenantId: string): Promise<{ stripe: boolea
  const s = await paymentSettings(tenantId);
  return { stripe: Boolean(s?.stripeEnabled && s.stripeSecretEnc && s.stripeWebhookSecretEnc), ziina: Boolean(s?.ziinaEnabled && s.ziinaTokenEnc && s.ziinaWebhookSecretEnc), currency: s?.currency ?? 'AED' };
 }
-export async function createPaymentRecord(input: { tenantId: string; customerId?: string | null; appointmentId?: string | null; quoteId?: string | null; orderId?: string | null; provider: Provider; amountCents: number; currency: string; description: string; }): Promise<{ id: string; receiptToken: string }> {
+export async function createPaymentRecord(input: { tenantId: string; customerId?: string | null; appointmentId?: string | null; quoteId?: string | null; orderId?: string | null; invoiceId?: string | null; provider: Provider; amountCents: number; currency: string; description: string; }, providedClient?: PoolClient): Promise<{ id: string; receiptToken: string }> {
  const id = randomUUID(), receiptToken = randomToken();
- await transaction(input.tenantId, client => client.query(
-  "INSERT INTO aegis.payments(id,tenant_id,customer_id,appointment_id,quote_id,order_id,provider,status,amount_cents,currency,description,receipt_token_hash,receipt_token_enc) VALUES($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10,$11,$12)",
-  [id, input.tenantId, input.customerId ?? null, input.appointmentId ?? null, input.quoteId ?? null, input.orderId ?? null, input.provider, input.amountCents, input.currency.toUpperCase(), input.description.slice(0, 240), tokenHash(receiptToken), encryptValue(receiptToken, 'payments.receipt.token')],
- ));
+ const insert = (client: PoolClient) => client.query(
+  "INSERT INTO aegis.payments(id,tenant_id,customer_id,appointment_id,quote_id,order_id,invoice_id,provider,status,amount_cents,currency,description,receipt_token_hash,receipt_token_enc) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12,$13)",
+  [id, input.tenantId, input.customerId ?? null, input.appointmentId ?? null, input.quoteId ?? null, input.orderId ?? null, input.invoiceId ?? null, input.provider, input.amountCents, input.currency.toUpperCase(), input.description.slice(0, 240), tokenHash(receiptToken), encryptValue(receiptToken, 'payments.receipt.token')],
+ );
+ if (providedClient) await insert(providedClient);
+ else await transaction(input.tenantId, insert);
  return { id, receiptToken };
 }
 export async function startCheckout(input: { tenantId: string; paymentId: string; provider: Provider; successUrl: string; cancelUrl: string; customerEmail?: string }): Promise<{ redirectUrl: string; providerRef: string }> {
@@ -90,24 +94,39 @@ export async function locatePaymentByProviderRef(providerRef: string): Promise<{
  const { rows } = await database().query('SELECT * FROM aegis.payment_scope($1)', [providerRef]);
  return rows[0] ? { tenantId: rows[0].tenant_id, paymentId: rows[0].payment_id } : null;
 }
-export async function completePayment(input: { tenantId: string; paymentId: string; providerRef: string; amountCents: number; currency: string; provider: Provider; ip: string; correlationId: string }): Promise<{ receiptToken?: string; receipt?: ReceiptData; alreadyCompleted: boolean }> {
+export async function completePayment(input: { tenantId: string; paymentId: string; providerRef: string; amountCents: number; currency: string; provider: Provider; ip: string; correlationId: string }): Promise<{ receiptToken?: string; receipt?: ReceiptData; alreadyCompleted: boolean; duplicate?: boolean; invoiceId?: string }> {
  const result = await transaction(input.tenantId, async client => {
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`payment:${input.paymentId}`]);
   const { rows } = await client.query('SELECT p.*,c.name AS customer_name,COALESCE(c.email,\'\') AS customer_email,b.name AS business_name FROM aegis.payments p LEFT JOIN aegis.customers c ON c.id=p.customer_id AND c.tenant_id=p.tenant_id LEFT JOIN aegis.brand_settings b ON b.tenant_id=p.tenant_id WHERE p.id=$1 AND p.tenant_id=$2 FOR UPDATE OF p', [input.paymentId, input.tenantId]);
   const p = rows[0]; if (!p) throw new Error('PAYMENT_NOT_FOUND');
   if (p.status === 'completed') return { alreadyCompleted: true };
   if (BigInt(p.amount_cents) !== BigInt(input.amountCents) || String(p.currency).toUpperCase() !== input.currency.toUpperCase()) throw new Error('PAYMENT_MISMATCH');
+  if (p.invoice_id) {
+   const invoice = await client.query('SELECT status FROM aegis.invoices WHERE id=$1 AND tenant_id=$2 FOR UPDATE', [p.invoice_id, input.tenantId]);
+   if (invoice.rows[0]?.status === 'paid') {
+    await client.query("UPDATE aegis.payments SET status='duplicate',updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2 AND status='pending'", [input.paymentId, input.tenantId]);
+    await appendAudit(client, { tenantId: input.tenantId, ip: input.ip, correlationId: input.correlationId }, { action: 'payment.duplicate_blocked', resource: `payment:${input.paymentId}`, outcome: 'failure', metadata: { invoiceId: String(p.invoice_id), provider: input.provider, amountCents: input.amountCents, refundRequired: true } });
+    return { alreadyCompleted: true, duplicate: true };
+   }
+  }
   const receiptToken = p.receipt_token_enc ? decryptValue(String(p.receipt_token_enc), 'payments.receipt.token') : '';
   const { rows: seq } = await client.query("SELECT count(*)::int + 1 AS n FROM aegis.payments WHERE tenant_id=$1 AND receipt_number IS NOT NULL", [input.tenantId]);
   const receiptNumber = `KDT-R-${new Date().getUTCFullYear()}-${String(seq[0].n).padStart(6, '0')}`;
   await client.query("UPDATE aegis.payments SET status='completed',paid_at=clock_timestamp(),provider_ref=$1,receipt_number=$2,updated_at=clock_timestamp() WHERE id=$3 AND tenant_id=$4", [input.providerRef, receiptNumber, input.paymentId, input.tenantId]);
   if (p.appointment_id) await client.query("UPDATE aegis.appointments SET payment_status=CASE WHEN deposit_cents>0 AND deposit_cents< (SELECT amount_cents FROM aegis.payments WHERE id=$1) THEN 'deposit_paid' ELSE 'paid' END WHERE id=$2 AND tenant_id=$3", [input.paymentId, p.appointment_id, input.tenantId]);
   if (p.quote_id) await client.query("UPDATE aegis.quotes SET status='accepted',accepted_at=COALESCE(accepted_at,clock_timestamp()) WHERE id=$1 AND tenant_id=$2", [p.quote_id, input.tenantId]);
+  if (p.invoice_id) {
+   const invoice = await client.query("UPDATE aegis.invoices SET status='paid',paid_at=COALESCE(paid_at,clock_timestamp()),updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2 AND status IN ('issued','paid') RETURNING quote_id", [p.invoice_id, input.tenantId]);
+   if (invoice.rows[0]?.quote_id) await client.query("UPDATE aegis.quotes SET status='accepted',accepted_at=COALESCE(accepted_at,clock_timestamp()),updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2", [invoice.rows[0].quote_id, input.tenantId]);
+  }
   if (p.order_id) await client.query("UPDATE aegis.orders SET payment_status=CASE WHEN deposit_cents>0 AND deposit_cents<total_cents THEN 'deposit_paid' ELSE 'paid' END,updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2", [p.order_id, input.tenantId]);
-  await appendAudit(client, { tenantId: input.tenantId, ip: input.ip, correlationId: input.correlationId }, { action: 'payment.completed', resource: `payment:${input.paymentId}`, outcome: 'success', metadata: { provider: input.provider, amountCents: input.amountCents, currency: input.currency.toUpperCase(), receiptNumber } });
-  return { alreadyCompleted: false, receiptToken: receiptToken || undefined, receipt: { businessName: p.business_name ?? 'KOKO DID THAT', receiptNumber, paidAt: new Date().toISOString().slice(0, 10), customerName: p.customer_name ?? 'Client', customerEmail: p.customer_email ?? '', description: p.description, amount: (Number(p.amount_cents) / 100).toFixed(2), currency: String(p.currency).toUpperCase(), provider: input.provider === 'stripe' ? 'Card · Stripe' : 'Ziina', paymentReference: input.providerRef } };
+  await appendAudit(client, { tenantId: input.tenantId, ip: input.ip, correlationId: input.correlationId }, { action: 'payment.completed', resource: `payment:${input.paymentId}`, outcome: 'success', metadata: { provider: input.provider, amountCents: input.amountCents, currency: input.currency.toUpperCase(), receiptNumber, ...(p.invoice_id ? { invoiceId: String(p.invoice_id) } : {}) } });
+  return { alreadyCompleted: false, invoiceId: p.invoice_id ? String(p.invoice_id) : undefined, receiptToken: receiptToken || undefined, receipt: { businessName: p.business_name ?? 'KOKO DID THAT', receiptNumber, paidAt: new Date().toISOString().slice(0, 10), customerName: p.customer_name ?? 'Client', customerEmail: p.customer_email ?? '', description: p.description, amount: (Number(p.amount_cents) / 100).toFixed(2), currency: String(p.currency).toUpperCase(), provider: input.provider === 'stripe' ? 'Card · Stripe' : 'Ziina', paymentReference: input.providerRef } };
  });
- if (result.alreadyCompleted || !result.receipt || !result.receiptToken) return { alreadyCompleted: true };
+ if (result.alreadyCompleted || !result.receipt || !result.receiptToken) return { alreadyCompleted: true, duplicate: result.duplicate };
+ if (result.invoiceId) {
+  await transaction(input.tenantId, client => emitEvent(client, input.tenantId, 'invoice.paid', { invoiceId: result.invoiceId, paymentId: input.paymentId, amountCents: input.amountCents, currency: input.currency.toUpperCase(), provider: input.provider })).catch(() => undefined);
+ }
  if (result.receipt.customerEmail) {
   const pdf = receiptPdf(result.receipt);
   await sendTemplateEmail({ tenantId: input.tenantId, to: result.receipt.customerEmail, templateKey: 'payment_receipt', variables: { business_name: result.receipt.businessName, customer_name: result.receipt.customerName, amount: `${result.receipt.currency} ${result.receipt.amount}`, receipt_number: result.receipt.receiptNumber, receipt_url: `${config().origin}/receipt/${result.receiptToken}` }, attachments: [{ filename: `${result.receipt.receiptNumber}.pdf`, content: pdf, contentType: 'application/pdf' }] }).catch(() => undefined);

@@ -5,10 +5,12 @@ import { config, sessionCookie } from './config';
 import { database, transaction, assertApplicationRole } from './db';
 import { decryptSeed, encryptSeed, newFactor, passwordHash, passwordMatches, randomToken, safeEqual, tokenHash, totpCounter } from './crypto';
 import { appendAudit } from './audit';
+import { ensureEmailTemplates } from './email';
 import { ApiError, body, checkOrigin, response, type Auth, type RequestContext, type User } from './http';
+import { personName } from './names';
 
 const credentials=z.object({email:z.email().max(254).transform(v=>v.trim().toLowerCase()),password:z.string().min(1).max(128)}).strict();
-const enrollment=z.object({token:z.string().max(512),name:z.string().trim().min(2).max(100),email:z.email().max(254).transform(v=>v.trim().toLowerCase()),password:z.string().min(12).max(128)}).strict();
+const enrollment=z.object({token:z.string().max(512),firstName:z.string().trim().max(50).optional(),lastName:z.string().trim().max(50).optional(),preferredName:z.string().trim().max(50).optional(),name:z.string().trim().max(100).optional(),email:z.email().max(254).transform(v=>v.trim().toLowerCase()),password:z.string().min(12).max(128)}).strict();
 const confirmation=z.object({challengeId:z.uuid(),code:z.string().regex(/^\d{6}$/)}).strict();
 let dummyHash:Promise<string>|undefined;
 export async function initialized():Promise<boolean> {
@@ -26,13 +28,15 @@ function denied():never {throw new ApiError(401,'Authentication failed');}
 export async function bootstrap(context:RequestContext):Promise<Response> {
  checkOrigin(context.request);await rateLimit(context,'bootstrap');
  const input=await body(context.request,enrollment);
+ const person=personName(input);
+ if(!person)throw new ApiError(400,'First name and last name are required');
  if(!safeEqual(input.token,config().bootstrapToken)) denied();
  const factor=newFactor(input.email),hash=await passwordHash(input.password),id=randomUUID();
  const accepted=await transaction(null,async client=>{
   await client.query('SELECT pg_advisory_xact_lock(731942872)');
   const {rows}=await client.query('SELECT aegis.initialized() AS initialized');
   if(rows[0].initialized)return false;
-  await client.query('INSERT INTO aegis.challenges(id,kind,payload,origin,ip,expires_at) VALUES($1,$2,$3,$4,$5,clock_timestamp()+interval \'5 minutes\')',[id,'bootstrap',{name:input.name,email:input.email,passwordHash:hash,encryptedSeed:encryptSeed(factor.secret)},config().origin,context.ip]);
+  await client.query('INSERT INTO aegis.challenges(id,kind,payload,origin,ip,expires_at) VALUES($1,$2,$3,$4,$5,clock_timestamp()+interval \'5 minutes\')',[id,'bootstrap',{name:person.name,firstName:person.firstName,lastName:person.lastName,preferredName:person.preferredName,email:input.email,passwordHash:hash,encryptedSeed:encryptSeed(factor.secret)},config().origin,context.ip]);
   return true;
  },id);
  if(!accepted)denied();
@@ -88,22 +92,23 @@ export async function confirm(context:RequestContext,kind:'bootstrap'|'login'):P
   if(kind==='bootstrap') {
    const {rows:s}=await client.query('SELECT aegis.initialized() AS initialized');
    if(s[0].initialized)return fail();
-   const pending=challenge.payload as {name:string;email:string;passwordHash:string;encryptedSeed:string};
+   const pending=challenge.payload as {name:string;firstName?:string;lastName?:string;preferredName?:string;email:string;passwordHash:string;encryptedSeed:string};
    counter=totpCounter(decryptSeed(pending.encryptedSeed),input.code);
    if(counter===null)return fail();
    const newTenant=randomUUID(),userId=randomUUID();
    await client.query("SELECT set_config('aegis.tenant_id',$1,true)",[newTenant]);
    await client.query('INSERT INTO aegis.tenants(id,name) VALUES($1,$2)',[newTenant,pending.name]);
-   await client.query('INSERT INTO aegis.users(id,tenant_id,name,email,password_hash,totp_secret,last_totp_counter,role) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[userId,newTenant,pending.name,pending.email,pending.passwordHash,pending.encryptedSeed,counter,'admin']);
+   await client.query('INSERT INTO aegis.users(id,tenant_id,name,first_name,last_name,preferred_name,email,password_hash,totp_secret,last_totp_counter,role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[userId,newTenant,pending.name,pending.firstName??'',pending.lastName??'',pending.preferredName??'',pending.email,pending.passwordHash,pending.encryptedSeed,counter,'admin']);
    await client.query('INSERT INTO aegis.brand_settings(tenant_id,name) VALUES($1,$2)',[newTenant,'KOKO DID THAT']);
-   user={id:userId,tenantId:newTenant,name:pending.name,email:pending.email,role:'admin'};
+   await ensureEmailTemplates(client,newTenant,'KOKO DID THAT');
+   user={id:userId,tenantId:newTenant,name:pending.name,firstName:pending.firstName,lastName:pending.lastName,preferredName:pending.preferredName,displayName:pending.preferredName||pending.firstName||pending.name,email:pending.email,role:'admin'};
   } else {
    const {rows:users}=await client.query('SELECT * FROM aegis.users WHERE id=$1 AND tenant_id=$2 AND NOT disabled FOR UPDATE',[challenge.user_id,tenantId]);
    const u=users[0];if(!u)return fail();
    counter=totpCounter(decryptSeed(u.totp_secret),input.code);
    if(counter===null || BigInt(counter)<=BigInt(u.last_totp_counter))return fail();
    await client.query('UPDATE aegis.users SET last_totp_counter=$1 WHERE id=$2 AND tenant_id=$3',[counter,u.id,tenantId]);
-   user={id:u.id,tenantId:u.tenant_id,name:u.name,email:u.email,role:u.role};
+   user={id:u.id,tenantId:u.tenant_id,name:u.name,firstName:u.first_name,lastName:u.last_name,preferredName:u.preferred_name,displayName:u.preferred_name||u.first_name||u.name,email:u.email,role:u.role};
   }
   await client.query("UPDATE aegis.challenges SET consumed_at=clock_timestamp(),payload='{}'::jsonb WHERE id=$1",[input.challengeId]);
   const session=await issueSession(client,user,context);
@@ -123,10 +128,10 @@ export async function withAuth<T>(context:RequestContext,work:(client:PoolClient
  const {rows}=await database().query('SELECT * FROM aegis.session_scope($1)',[hash]);
  if(!rows.length)denied();
  return transaction(rows[0].tenant_id,async client=>{
-  const {rows:s}=await client.query('SELECT s.id AS session_id,s.csrf_token,u.id,u.tenant_id,u.name,u.email,u.role FROM aegis.sessions s JOIN aegis.users u ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE s.id=$1 AND s.tenant_id=$2 AND s.token_hash=$3 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND NOT u.disabled FOR UPDATE OF s',[rows[0].session_id,rows[0].tenant_id,hash]);
+  const {rows:s}=await client.query('SELECT s.id AS session_id,s.csrf_token,u.id,u.tenant_id,u.name,u.first_name AS "firstName",u.last_name AS "lastName",u.preferred_name AS "preferredName",u.email,u.role FROM aegis.sessions s JOIN aegis.users u ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE s.id=$1 AND s.tenant_id=$2 AND s.token_hash=$3 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND NOT u.disabled FOR UPDATE OF s',[rows[0].session_id,rows[0].tenant_id,hash]);
   if(!s.length)denied();
   const u=s[0];
-  return work(client,{user:{id:u.id,tenantId:u.tenant_id,name:u.name,email:u.email,role:u.role},sessionId:u.session_id,csrfToken:u.csrf_token});
+  return work(client,{user:{id:u.id,tenantId:u.tenant_id,name:u.name,firstName:u.firstName,lastName:u.lastName,preferredName:u.preferredName,displayName:u.preferredName||u.firstName||u.name,email:u.email,role:u.role},sessionId:u.session_id,csrfToken:u.csrf_token});
  });
 }
 export async function staffPasswordReset(context:RequestContext):Promise<Response> {

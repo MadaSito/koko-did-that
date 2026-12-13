@@ -3,6 +3,8 @@ import { createHmac } from 'node:crypto';
 import { nextBackupRun, prunePlan, retentionCutoff } from '../lib/backup-schedule';
 import { STORAGE_PROVIDERS, mergeStorageConfig, publicStorageConfig, storageValidation } from '../lib/storage';
 import { ALLOWED_EVENTS, assertPublicHttpsUrl, signatureFor, verifySignature } from '../lib/webhooks';
+import { personName, storedPersonName } from '../lib/names';
+import { businessDocumentPdf, documentFilename, type BusinessDocument } from '../lib/documents';
 
 describe('backup scheduling', () => {
   it('returns no next run for manual schedules', () => {
@@ -65,5 +67,60 @@ describe('secure webhooks', () => {
     expect(ALLOWED_EVENTS).toContain('order.created');
     expect(ALLOWED_EVENTS).toContain('backup.completed');
     expect(ALLOWED_EVENTS).not.toContain('*');
+  });
+});
+
+describe('three-part person names', () => {
+  it('normalises first, last and preferred names', () => {
+    expect(personName({ firstName:'  Layla ', lastName:' Al   Mansoori ', preferredName:' Lulu ' })).toEqual({
+      firstName:'Layla', lastName:'Al Mansoori', preferredName:'Lulu', name:'Layla Al Mansoori', displayName:'Lulu',
+    });
+  });
+  it('splits a legacy full name and defaults the greeting to the first name', () => {
+    expect(personName({ name:'Amara Nneka Okafor' })).toMatchObject({ firstName:'Amara', lastName:'Nneka Okafor', preferredName:'', displayName:'Amara' });
+    expect(personName({ firstName:'Maya', lastName:'Chen', preferredName:'' })?.displayName).toBe('Maya');
+  });
+  it('rejects incomplete names and strips control characters', () => {
+    expect(personName({ firstName:'Only' })).toBeNull();
+    expect(personName({ firstName:'A\u0000n\u001fna', lastName:'Smith' })).toMatchObject({ firstName:'A n na', lastName:'Smith' });
+  });
+  it('falls back safely for legacy rows without a usable last name', () => {
+    expect(storedPersonName({ name:'Cher' })).toMatchObject({ name:'Cher', displayName:'Cher', firstName:'Cher', lastName:'' });
+    expect(storedPersonName({})).toMatchObject({ name:'Client', displayName:'Client' });
+  });
+});
+
+describe('branded quote and invoice documents', () => {
+  const base: BusinessDocument = {
+    kind:'quote', number:'KDT-Q-2026-000123', title:'Bridal styling · March wedding', status:'sent', currency:'AED',
+    brand:{ businessName:'KOKO DID THAT', primaryColor:'#174F46', accentColor:'#D6A54A', secondaryColor:'#F5EBE0' },
+    customerName:'Layla Al Mansoori', customerEmail:'layla@example.com', issuedAt:'2026-12-13T09:00:00Z',
+    expiresAt:'2027-01-15T12:00:00Z', dueAt:null, paidAt:null, subtotalCents:420000, taxCents:21000,
+    totalCents:441000, depositCents:110250, amountDueCents:441000,
+    notes:'Includes a trial (and finishing) \\ travel. Café accents are folded safely.',
+    items:Array.from({ length:18 }, (_, index) => ({ description:`Line ${index + 1} · bespoke styling and finishing`, quantity:1, unitPriceCents:10000, totalCents:10000 })),
+    publicUrl:'https://portal.example.test/quote/token',
+  };
+  it('produces a valid multi-page A4 PDF with escaped text', () => {
+    const pdf = businessDocumentPdf(base);
+    const text = Buffer.from(pdf).toString('latin1');
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+    expect(text).toContain('/MediaBox [0 0 595 842]');
+    expect((text.match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+    expect(text).toContain('KDT-Q-2026-000123');
+    expect(text).toContain('Layla Al Mansoori');
+    expect(text).toContain('Bridal Styling - March Wedding');
+    expect(text).toContain('\\(and finishing\\)');
+    expect(text).toContain('Cafe accents');
+    expect(text).not.toContain('\u00b7');
+  });
+  it('renders a paid invoice with a zero balance and safe filename', () => {
+    const pdf = businessDocumentPdf({ ...base, kind:'invoice', status:'paid', amountDueCents:0, paidAt:'2026-12-14T10:00:00Z' });
+    const text = Buffer.from(pdf).toString('latin1');
+    expect(text).toContain('BRANDED INVOICE');
+    expect(text).toContain('Paid in full');
+    expect(documentFilename('quote', 'KDT-Q-2026/000123')).toBe('KDT-Q-2026-000123.pdf');
+    expect(documentFilename('invoice', '../../')).toBe('invoice.pdf');
   });
 });

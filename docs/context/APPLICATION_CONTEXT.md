@@ -1,7 +1,7 @@
 # KOKO DID THAT — Application Context
 
 > Master reference for this repository. Read this first before any future work.
-> Last updated: 2026-12-12 · Phase: **Marketing site v1.1 + KOKO client portal v1.2**
+> Last updated: 2026-12-13 · Phase: **Marketing site v1.1 + KOKO client portal v1.3**
 
 ---
 
@@ -16,7 +16,7 @@ This repository holds the **production marketing website**, the **self-hosted KO
 | Client | KOKO DID THAT (Dubai, UAE) |
 | Founder & CEO | Charles Chinenye |
 | Category | Luxury hair atelier |
-| Phase | Marketing site v1.1; client portal v1.2 |
+| Phase | Marketing site v1.1; client portal v1.3 |
 | Repository | `MadaSito/koko-did-that` (public) |
 | Primary domain (proposed) | `kokodidthat.com` |
 | Canonical origin in code | `https://kokodidthat.com` — set in `scripts/build-pages.js` (`ORIGIN`) |
@@ -28,7 +28,7 @@ This repository holds the **production marketing website**, the **self-hosted KO
 
 ---
 
-## 1a. Portal v1.2 capability state
+## 1a. Portal v1.3 capability state
 
 | Capability | State |
 | --- | --- |
@@ -43,6 +43,10 @@ This repository holds the **production marketing website**, the **self-hosted KO
 | Signed outbound webhooks and scoped inbound API keys | Complete |
 | Audit centre and structured JSON logs | Complete |
 | SIEM/syslog shipping | Deployment collector required |
+| Branded quote PDF, quote email with attachment and quote-to-invoice conversion | Complete |
+| Payable invoices with secure public links, PDF, Stripe/Ziina payment and duplicate-payment protection | Complete |
+| First name, last name and preferred name on customer and staff accounts | Complete |
+| Unicode/Arabic PDF typesetting | Not implemented; Latin/WinAnsi documents only |
 | Production hosting and public domain | Not started; paused at client request |
 
 The portal remains self-hosted and independent of Manus. Local auth with mandatory TOTP is the default. Provider secrets are AES-256-GCM encrypted and never returned to the browser. Portable backups exclude provider credentials by design; see `portal/docs/BACKUP_RESTORE.md`.
@@ -103,7 +107,7 @@ Tokens live in `site/assets/css/tokens.css`; production styles in `site/assets/c
 
 ### 2.5 Client portal (separate Next.js application)
 
-The `portal/` directory is a self-hosted client and atelier application, not a marketing-site page. It runs on Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+, with its own lockfile, Docker image, CI checks and release cadence. Version 1.1.0 carries the KOKO identity into the signed-in experience and adds customer self-service, commerce, payments, receipts, email operations and backup/restore:
+The `portal/` directory is a self-hosted client and atelier application, not a marketing-site page. It runs on Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+, with its own lockfile, Docker image, CI checks and release cadence. Version 1.3.0 carries the KOKO identity into the signed-in experience and adds customer self-service, commerce, payments, receipts, email operations, backup/restore, branded quote and invoice documents, payable invoices and three-part person names:
 
 | Route | Purpose |
 | --- | --- |
@@ -113,6 +117,7 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 | `/book` | Public booking with service, timezone, live availability and optional deposit |
 | `/order` | Public cart and checkout with server-authoritative pricing and discount codes |
 | `/quote/[token]` | Tokenized quote review, acceptance and decline |
+| `/invoice/[token]` | Tokenized invoice review, branded PDF download and Stripe/Ziina payment |
 | `/receipt/[token]` | Tokenized PDF receipt download and email delivery |
 | `/payment/return` | Stripe/Ziina return handling and payment status |
 | `/forgot-password`, `/reset-password`, `/verify-email` | Customer account recovery and verification |
@@ -130,6 +135,10 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 **Security model.** Staff credentials use Argon2id; TOTP is mandatory; authenticator seeds are encrypted with AES-256-GCM; sessions are opaque, hashed at rest, time-limited and revocable; CSRF tokens are separate from session cookies. Customer accounts use their own Argon2id credentials, `kdt_customer_session` cookie, `X-KDT-customer-csrf` header, email verification and tokenized recovery. Payment and email credentials are AES-256-GCM encrypted at rest and never returned to the browser. PostgreSQL row-level security and tenant-scoped queries enforce isolation. Exact `Origin` checks, authenticated proxy ingress, durable rate limits, IPv4/IPv6 CIDR bans, nonce-based CSP, COOP/CORP, frame denial and `no-store` on sensitive responses complete the default-deny posture. The internal `aegis` schema, `AEGIS_*` environment names and `X-Aegis-*` trusted-proxy headers are retained for migration compatibility and are not user-facing branding.
 
 **Growth features (v1.1).** Migration `004_growth_features.sql` adds customer accounts and sessions, login slides, booking settings, availability windows/exceptions/slots, quotes and quote items, payments and payment settings, email settings/templates/log, announcements, backups, tenant settings, catalog items, checkout settings, orders, order items, order status events and discount codes. Admin actions are dispatched through `POST /api/v1/admin` and cover `slides.*`, `booking.save`, `availability.*`, `quote.*`, `catalog.*`, `checkout.save`, `discount.*`, `order.status`, `payment.save`, `payment.test`, `email.save`, `email.test`, `template.*`, `announcement.*`, `locale.save` and `backup.*`. Every action is role-gated, tenant-scoped and audited.
+
+**Quote-to-cash (v1.3).** Migration `006_quote_invoices_and_names.sql` adds first, last and preferred names to staff and customer accounts, invoice-to-quote linkage, invoice line items, invoice public tokens and payment linkage. `lib/documents.ts` builds branded multi-page A4 PDFs without a hosted document service. A quote can be downloaded as a PDF, emailed with that PDF attached, or converted once into an issued invoice. The invoice can be downloaded, emailed with its PDF and paid through `/invoice/[token]`; paid invoices remain downloadable with a zero balance. Public tokens are 256-bit values stored as SHA-256 hashes, and invoices also keep an encrypted copy so staff can re-share the payment link. Invoice payment creation is serialized per invoice, a second payment on a paid invoice is recorded as `duplicate` and audited, and a pending checkout is protected by a 30-minute guard.
+
+**Names.** Customer signup, customer profile, staff creation/editing and first-administrator setup collect first name, last name and preferred name. The migration backfills existing single-name records. Preferred name takes precedence in greetings and document recipients, with first name and then the legacy full name as fallbacks. Labels are translated in all fifteen public locales.
 
 **Localization.** `lib/i18n.ts` holds fifteen complete locales with English as the default. Arabic and Farsi switch the document to RTL. The chosen locale is stored in a first-party cookie and applied by the public shell; staff can add a language and edit its strings from the Experience screen, so additional locales do not require a code change.
 
@@ -165,7 +174,7 @@ The `portal/` directory is a self-hosted client and atelier application, not a m
 - Contrast verified by `scripts/check-contrast.js` (15 token pairs across both themes, all ≥ 4.5:1; gold text on light uses `#7A5A24`).
 - `scripts/check-a11y.js` scans 20 pages for missing alt text, unlabelled controls, duplicate ids, inline styles and heading order.
 - axe-core 4.10.2 runs across 15 marketing pages × 2 themes × 1440/390 px, plus the appearance panel, with 0 violations. Reflow is checked from 320 px.
-- The portal accessibility suite adds nine public account and booking routes at 320/768/1440 px and all admin growth screens, including Catalog, Users & identity, Storage & backups and Integrations, at 320/1440 px. The v1.2 run reports 80 passed and 1 skipped, zero axe violations and no horizontal overflow. Admin tables are focusable scroll regions so keyboard users can reach every column at narrow widths.
+- The portal accessibility suite covers nine public account and booking routes plus mocked quote and invoice views at 320/768/1440 px, and all admin growth screens, including Catalog, Users & identity, Storage & backups and Integrations, at 320/1440 px. The v1.3 run reports 86 passed and 1 skipped, zero axe violations and no horizontal overflow. Quote, invoice and admin tables are focusable scroll regions so keyboard users can reach every column at narrow widths.
 - **axe-core 4.10.2 reports zero violations** on all 15 production pages at 1440 px and 390 px, plus the consent dialog, mobile menu and lightbox states.
 - Reduced motion, 200% zoom, reflow at 320 px and no page-level horizontal scroll at 390/768/1024/1440.
 
@@ -196,7 +205,7 @@ Events include `http.request`, `http.response`, `security.rate_limit`, `security
 
 Syslog forwarding uses RFC 5424 with structured data, over UDP, TCP or TLS. `SYSLOG_TLS_REJECT=1` verifies the collector certificate. The same records feed Splunk, Sentinel, QRadar, Wazuh, Graylog or rsyslog without custom parsing.
 
-The portal's authenticated **security and audit centre** adds filtering by event, actor, source IP and date, record inspection, hash-chain verification and guarded CSV/JSON export. It is never exposed on the public marketing site. Its append-only audit rows are separate from application logs and are HMAC-SHA256 chained. Growth actions — customer signup, quote send/accept, order status, discount changes, payment/email settings, template changes, announcement changes, locale changes and backup export/import — write audit events with actor, tenant, correlation id and redacted context. Production forwarding is collector-based: the operator routes container or systemd stdout to their SIEM/syslog pipeline (Vector, Fluent Bit, rsyslog, Splunk Universal Forwarder), and the audit export provides a signed, filterable feed for ingestion. The portal introduces no hosted logging vendor dependency and never sends logs to a Manus service.
+The portal's authenticated **security and audit centre** adds filtering by event, actor, source IP and date, record inspection, hash-chain verification and guarded CSV/JSON export. It is never exposed on the public marketing site. Its append-only audit rows are separate from application logs and are HMAC-SHA256 chained. Growth actions — customer signup, quote PDF/send/accept, invoice create/send/PDF, order status, discount changes, payment/email settings, template changes, announcement changes, locale changes and backup export/import — write audit events with actor, tenant, correlation id and redacted context. Duplicate payment attempts are recorded as `payment.duplicate_blocked`. Production forwarding is collector-based: the operator routes container or systemd stdout to their SIEM/syslog pipeline (Vector, Fluent Bit, rsyslog, Splunk Universal Forwarder), and the audit export provides a signed, filterable feed for ingestion. The portal introduces no hosted logging vendor dependency and never sends logs to a Manus service.
 
 ---
 
@@ -257,11 +266,11 @@ docs/preview/         production screenshots
 install.sh            interactive installer
 Dockerfile · docker-compose.yml · .env.example
 portal/               independent KOKO client portal (Next.js, PostgreSQL)
-  app/                 routes: signin/signup/account/book/order, quote/receipt/payment,
+  app/                 routes: signin/signup/account/book/order, quote/invoice/receipt/payment,
                        login/setup/workspace/demo, legal, docs
   components/          auth, public shell, workspace growth screens, legal, consent, analytics
   lib/                 API, auth, customer, public, growth, commerce, payments,
-                       availability, email, receipt, backup, i18n, database, crypto, logging
+                       availability, email, receipt, documents, backup, i18n, database, crypto, logging
   deploy/              Compose, Caddy, systemd, installer, migrations
   tests/               Vitest units, PostgreSQL integration, Playwright accessibility
 ```
@@ -293,7 +302,8 @@ Deposit: 30%. Cancellation: 48 hours for a full refund, 24 hours to reschedule o
 | 4 | Local Argon2id + mandatory TOTP, RBAC, sessions, tenant isolation; Entra/Google/OIDC integration points | **Local auth complete; federation pending credentials** |
 | 5 | Audit centre with filters, verification and export; SIEM/syslog forwarding | **Audit centre complete; collector forwarding documented** |
 | 6 | Commerce (Stripe/Ziina), email delivery, receipts, backup/restore, customer self-service | **Portal v1.1 complete** |
-| 7 | CMS, observability, native portal syslog forwarder, penetration test, production launch | Not started |
+| 7 | Branded quote/invoice PDFs, quote email, payable invoices, three-part names | **Portal v1.3 complete** |
+| 8 | CMS, observability, native portal syslog forwarder, Unicode PDF typesetting, penetration test, production launch | Not started |
 
 Architecture and threat model: `docs/context/ARCHITECTURE.md`. Decisions: `docs/context/DECISIONS.md`.
 

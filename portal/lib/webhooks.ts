@@ -5,7 +5,7 @@ import { decryptValue, encryptValue } from './crypto';
 import { ApiError } from './http';
 
 const MAX_ATTEMPTS = 5;
-const ALLOWED_EVENTS = ['order.created','order.status_changed','payment.completed','quote.sent','quote.accepted','customer.created','booking.created','backup.completed','test'] as const;
+const ALLOWED_EVENTS = ['order.created','order.status_changed','payment.completed','quote.sent','quote.accepted','invoice.sent','invoice.paid','customer.created','booking.created','backup.completed','test'] as const;
 export type WebhookEvent = typeof ALLOWED_EVENTS[number];
 export { ALLOWED_EVENTS };
 

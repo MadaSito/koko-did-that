@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import * as OTPAuth from 'otpauth';
 import { handleApi } from '../lib/api';
 import { migrate } from '../scripts/migrate';
+import { completePayment, createPaymentRecord } from '../lib/payments';
 
 /**
  * Focused end-to-end coverage for the growth feature batch. Run only against an
@@ -128,16 +129,80 @@ async function main() {
     assert.equal(accepted.data.accepted, true);
     assert.equal((await call(`public/quote?token=${quoteToken}`)).data.quote.status, 'accepted');
 
+    // Branded quote PDF and conversion to a payable invoice with a secure public link.
+    const quotePdf = await call(`public/quote/pdf?token=${quoteToken}`);
+    assert.equal(quotePdf.response.status, 200);
+    assert.match(quotePdf.response.headers.get('content-type') ?? '', /application\/pdf/);
+    assert.match(quotePdf.response.headers.get('content-disposition') ?? '', /KDT-Q-/);
+    assert.ok(String(quotePdf.data).startsWith('%PDF-1.4'));
+    const invoice = await call('admin', 'POST', { action: 'quote.invoice', data: { id: quote.data.id, dueDays: 7 } }, staffCookie, csrf);
+    assert.equal(invoice.response.status, 201, JSON.stringify(invoice.data));
+    assert.match(invoice.data.invoiceNumber, /^KDT-I-\d{4}-\d{6}$/);
+    assert.match(invoice.data.invoiceUrl, /\/invoice\/[A-Za-z0-9_-]{43}$/);
+    const invoiceToken = invoice.data.invoiceUrl.split('/').pop();
+    const duplicateInvoice = await call('admin', 'POST', { action: 'quote.invoice', data: { id: quote.data.id, dueDays: 7 } }, staffCookie, csrf);
+    assert.equal(duplicateInvoice.response.status, 200);
+    assert.equal(duplicateInvoice.data.alreadyExists, true);
+    assert.equal(duplicateInvoice.data.invoiceId, invoice.data.invoiceId);
+    const invoiceRow = (await admin.query('SELECT total_cents,quote_id,status,public_token_hash FROM aegis.invoices WHERE id=$1 AND tenant_id=$2', [invoice.data.invoiceId, tenantId])).rows[0];
+    assert.equal(Number(invoiceRow.total_cents), 157_500);
+    assert.equal(invoiceRow.quote_id, quote.data.id);
+    assert.equal(invoiceRow.status, 'issued');
+    assert.match(invoiceRow.public_token_hash, /^[a-f0-9]{64}$/);
+    assert.equal(Number((await admin.query('SELECT count(*) FROM aegis.invoice_items WHERE invoice_id=$1 AND tenant_id=$2', [invoice.data.invoiceId, tenantId])).rows[0].count), 1);
+    const invoicePdf = await call('admin', 'POST', { action: 'invoice.pdf', data: { id: invoice.data.invoiceId } }, staffCookie, csrf);
+    assert.equal(invoicePdf.response.status, 200);
+    assert.ok(String(invoicePdf.data).startsWith('%PDF-1.4'));
+    const publicInvoice = await call(`public/invoice?token=${invoiceToken}`);
+    assert.equal(publicInvoice.response.status, 200, JSON.stringify(publicInvoice.data));
+    assert.equal(publicInvoice.data.invoice.number, invoice.data.invoiceNumber);
+    assert.equal(publicInvoice.data.invoice.totalCents, 157_500);
+    assert.equal(publicInvoice.data.invoice.items.length, 1);
+    assert.equal('customerEmail' in publicInvoice.data.invoice, false);
+    const publicInvoicePdf = await call(`public/invoice/pdf?token=${invoiceToken}`);
+    assert.equal(publicInvoicePdf.response.status, 200);
+    assert.ok(String(publicInvoicePdf.data).startsWith('%PDF-1.4'));
+    assert.equal((await call('public/invoice?token=not-a-token')).response.status, 404);
+    const invoiceLink = await call('admin', 'POST', { action: 'invoice.link', data: { id: invoice.data.invoiceId } }, staffCookie, csrf);
+    assert.equal(invoiceLink.response.status, 200);
+    assert.equal(invoiceLink.data.invoiceUrl, invoice.data.invoiceUrl);
+    const invoiceEmail = await call('admin', 'POST', { action: 'invoice.send', data: { id: invoice.data.invoiceId } }, staffCookie, csrf);
+    assert.equal(invoiceEmail.response.status, 200, JSON.stringify(invoiceEmail.data));
+    assert.equal(invoiceEmail.data.pdfAttached, true);
+
+    // Completing a payment marks the invoice paid; a second payment is flagged duplicate.
+    const invoiceCustomer = (await admin.query('SELECT customer_id FROM aegis.invoices WHERE id=$1', [invoice.data.invoiceId])).rows[0].customer_id;
+    const firstPayment = await createPaymentRecord({ tenantId, customerId: invoiceCustomer, invoiceId: invoice.data.invoiceId, provider: 'stripe', amountCents: 157_500, currency: 'AED', description: `Invoice ${invoice.data.invoiceNumber}` });
+    const completed = await completePayment({ tenantId, paymentId: firstPayment.id, providerRef: 'pi_invoice_test_1', amountCents: 157_500, currency: 'AED', provider: 'stripe', ip: '192.0.2.50', correlationId: randomUUID() });
+    assert.equal(completed.alreadyCompleted, false);
+    assert.equal((await admin.query('SELECT status FROM aegis.invoices WHERE id=$1', [invoice.data.invoiceId])).rows[0].status, 'paid');
+    const secondPayment = await createPaymentRecord({ tenantId, customerId: invoiceCustomer, invoiceId: invoice.data.invoiceId, provider: 'stripe', amountCents: 157_500, currency: 'AED', description: `Invoice ${invoice.data.invoiceNumber}` });
+    const duplicatePayment = await completePayment({ tenantId, paymentId: secondPayment.id, providerRef: 'pi_invoice_test_2', amountCents: 157_500, currency: 'AED', provider: 'stripe', ip: '192.0.2.50', correlationId: randomUUID() });
+    assert.equal(duplicatePayment.alreadyCompleted, true);
+    assert.equal(duplicatePayment.duplicate, true);
+    assert.equal((await admin.query('SELECT status FROM aegis.payments WHERE id=$1', [secondPayment.id])).rows[0].status, 'duplicate');
+    const paidInvoice = await call(`public/invoice?token=${invoiceToken}`);
+    assert.equal(paidInvoice.data.invoice.status, 'paid');
+    assert.equal((await call('admin', 'POST', { action: 'invoice.send', data: { id: invoice.data.invoiceId } }, staffCookie, csrf)).response.status, 409);
+
     // Customer self-service account and announcements.
     const announcement = await call('admin', 'POST', { action: 'announcement.save', data: { title: 'Spring atelier hours', body: 'We are open until 8pm on Thursdays.', audience: 'all', active: true, startsAt: null, endsAt: null } }, staffCookie, csrf);
     assert.equal(announcement.response.status, 200, JSON.stringify(announcement.data));
-    const signup = await call('customer/signup', 'POST', { name: 'Layla Al Mansoori', email: 'layla@example.test', phone: '+971500000000', password: 'Client correct horse battery 42!', terms: true });
+    const signup = await call('customer/signup', 'POST', { firstName: 'Layla', lastName: 'Al Mansoori', preferredName: 'Lulu', email: 'layla@example.test', phone: '+971500000000', password: 'Client correct horse battery 42!', terms: true });
     assert.equal(signup.response.status, 201, JSON.stringify(signup.data));
     const customerCookie = cookieOf(signup.response, 'kdt_customer_session');
     assert.equal(signup.data.customer.email, 'layla@example.test');
+    assert.equal(signup.data.customer.firstName, 'Layla');
+    assert.equal(signup.data.customer.lastName, 'Al Mansoori');
+    assert.equal(signup.data.customer.preferredName, 'Lulu');
+    assert.equal(signup.data.customer.displayName, 'Lulu');
     assert.equal(signup.data.customer.passwordHash, undefined);
     const dashboard = await call('customer/dashboard', 'GET', undefined, customerCookie);
     assert.equal(dashboard.response.status, 200, JSON.stringify(dashboard.data));
+    assert.equal(dashboard.data.account.firstName, 'Layla');
+    assert.equal(dashboard.data.account.preferredName, 'Lulu');
+    assert.equal(dashboard.data.account.displayName, 'Lulu');
+    assert.equal(dashboard.data.account.name, 'Layla Al Mansoori');
     assert.ok(dashboard.data.appointments.some((appointment: { serviceName?: string }) => appointment.serviceName === 'Signature styling'));
     assert.ok(dashboard.data.announcements.some((entry: { title?: string }) => entry.title === 'Spring atelier hours'));
     assert.equal((await call('customer/session', 'GET', undefined, customerCookie)).response.status, 200);
@@ -176,14 +241,18 @@ async function main() {
     assert.equal((await call('admin', 'POST', { action: 'category.delete', data: { id: category.data.id } }, staffCookie, csrf)).response.status, 409);
 
     // v1.2: local user lifecycle with generated credentials and a reset link.
-    const created = await call('admin', 'POST', { action: 'users.create', data: { name: 'Studio Manager', email: 'manager@example.test', role: 'member', sendInvite: false } }, staffCookie, csrf);
+    const created = await call('admin', 'POST', { action: 'users.create', data: { firstName: 'Studio', lastName: 'Manager', preferredName: 'Stu', email: 'manager@example.test', role: 'member', sendInvite: false } }, staffCookie, csrf);
     assert.equal(created.response.status, 201, JSON.stringify(created.data));
     assert.ok(String(created.data.password).length >= 12);
     assert.match(created.data.totpSecret, /^[A-Z2-7]+=*$/);
-    const localUser = (await admin.query('SELECT id,must_change_password,auth_source FROM aegis.users WHERE tenant_id=$1 AND email=$2', [tenantId, 'manager@example.test'])).rows[0];
+    const localUser = (await admin.query('SELECT id,first_name,last_name,preferred_name,must_change_password,auth_source FROM aegis.users WHERE tenant_id=$1 AND email=$2', [tenantId, 'manager@example.test'])).rows[0];
     assert.equal(localUser.auth_source, 'local');
+    assert.equal(localUser.first_name, 'Studio');
+    assert.equal(localUser.last_name, 'Manager');
+    assert.equal(localUser.preferred_name, 'Stu');
     assert.equal(localUser.must_change_password, true);
-    assert.equal((await call('admin', 'POST', { action: 'users.update', data: { id: localUser.id, role: 'security' } }, staffCookie, csrf)).response.status, 200);
+    assert.equal((await call('admin', 'POST', { action: 'users.update', data: { id: localUser.id, firstName: 'Studio', lastName: 'Manager', preferredName: 'S', role: 'security' } }, staffCookie, csrf)).response.status, 200);
+    assert.equal((await admin.query('SELECT preferred_name FROM aegis.users WHERE id=$1', [localUser.id])).rows[0].preferred_name, 'S');
     const blockedLogin = await call('auth/login', 'POST', { email: 'manager@example.test', password: created.data.password });
     assert.equal(blockedLogin.response.status, 403, JSON.stringify(blockedLogin.data));
     assert.match(String(blockedLogin.data.error), /secure link/i);

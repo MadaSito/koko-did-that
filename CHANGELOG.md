@@ -2,6 +2,53 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Portal 1.3.0] — 2026-12-13
+
+Quote-to-cash release: branded PDF quotes and invoices, quote email with a PDF attachment, payable invoices with secure public payment links, duplicate-payment protection, and first, last and preferred names across customer and staff accounts.
+
+### Added
+
+- **Branded PDF documents.** A dependency-free A4 PDF builder renders the KOKO brand header, document number, status, customer, issue and expiry or due dates, a paginated line-item table, subtotal, tax, total, deposit and balance, notes and page numbers. Quotes and invoices download from the workspace with sanitized filenames and `Cache-Control: no-store`.
+- **Quote email with PDF attachment.** The Growth screen can email a quote through the configured primary or secondary transport. Sending creates a fresh 43-character public token, marks the quote `sent`, attaches the branded PDF and records `quote.sent`; the customer receives a secure review link.
+- **Payable invoices.** A sent or accepted quote converts into one invoice with a 0–365 day due date. Line items, subtotal, tax, currency and notes are copied server-side, invoice numbering is serialized per tenant and the invoice is issued with a secure public token. Repeating the action returns the existing invoice instead of creating a duplicate.
+- **Invoice delivery and payment links.** Invoices can be downloaded as PDFs, emailed with the PDF attached, and opened through `/invoice/[token]`. The public page shows the amount due, due date, line items and Stripe or Ziina payment controls; paid invoices remain viewable and downloadable with a zero balance. The first send creates the payment link, and paid invoices cannot be resent.
+- **Duplicate-payment protection.** Invoice payment creation takes a per-invoice advisory lock and a row lock, re-checks the invoice status, rejects a second payment on a paid invoice, and treats an in-flight payment as pending for 30 minutes. A blocked second completion is recorded as `duplicate`, audited as `payment.duplicate_blocked` and never marks the invoice twice.
+- **Three-part names.** Customer registration, customer profiles, staff accounts and the first-administrator setup collect first name, last name and preferred name. Existing single-name records are backfilled by migration. Preferred name is used for greetings, quote and invoice recipient names, and staff lists, with localized labels in all fifteen public locales.
+- **Public invoice route and UI.** A noindex invoice page, PDF download and payment return flow for invoice payments, plus PDF and print access on accepted quotes.
+- **Email template.** A branded `invoice_sent` default template, seeded for existing tenants by migration and created on demand for new tenants.
+
+### Security
+
+- Public quote and invoice tokens are 256-bit random values. Only a SHA-256 hash is stored for lookup. Invoices also keep an AES-256-GCM encrypted copy solely so staff can re-share an existing payment link; quote email rotates a fresh token on each send. The public invoice lookup is a narrow `SECURITY DEFINER` function with a fixed search path and an issued-or-paid status restriction.
+- Invoice items are tenant-scoped with row-level security. Every invoice, quote, PDF, email and payment action is role-gated, CSRF-protected, tenant-scoped and written to the tamper-evident audit chain.
+- Public invoice payloads omit customer email and other contact data. PDFs are generated server-side from structured records, filenames are reduced to a safe character set, and responses are `no-store`.
+- A second payment on a paid invoice is blocked at the database transaction boundary, not only in the browser. Payment completion is idempotent and duplicate attempts leave an audit trail.
+- Email templates are tenant-scoped and seeded only when missing, so a deployment cannot silently send an invoice with no body.
+
+### Fixed
+
+- PostgreSQL rejected invoice and quote lookups that combined `LEFT JOIN` with `FOR UPDATE`; locking is now restricted to the invoice or quote row (`FOR UPDATE OF i`).
+- Existing installations had no `invoice_sent` template, which would have produced an empty invoice email; templates are now seeded on demand and at first-run bootstrap.
+- Concurrent invoice creation and payment attempts could race on numbering or payment state; both paths now serialize with tenant or invoice advisory locks.
+- Document filenames derived from user-visible numbers could contain path separators; filenames are sanitized before the `Content-Disposition` header.
+- The public invoice payload exposed the customer email address; it now returns only the display name needed by the page.
+- The quote and invoice tables were horizontally scrollable at 320 px without a keyboard focus target; both are now focusable scroll regions, and the accessibility suite passes.
+- The dynamic customer receipt email route was missing from the API allowlist and was logged as `unknown`; it is now allowed and given a stable log label alongside the other dynamic routes.
+
+### Validation
+
+- `pnpm exec tsc --noEmit` passes.
+- `pnpm test` passes 88 unit tests.
+- Migrations 001–006 apply to an empty PostgreSQL 17 database; both integration suites pass, including quote PDF, quote email, invoice creation, public invoice access, invoice email, payment completion and duplicate-payment coverage.
+- `pnpm build` passes and includes `/invoice/[token]`.
+- The Chromium axe suite reports 86 passed and 1 skipped across public routes, quote and invoice views at 320/768/1440 px, and all admin views at 320/1440 px, with no axe violations and no horizontal overflow.
+- `pnpm audit --prod` reports no known production vulnerabilities.
+
+### Known limits
+
+- PDF text uses the built-in Helvetica WinAnsi fonts, so non-Latin scripts are transliterated or replaced. Arabic, Chinese and other non-Latin document typesetting requires an embedded Unicode font and shaping engine in a later release.
+- No production host, public domain or TLS certificate has been provisioned. Hosting remains paused at the client's request; the sandbox demos remain live for review.
+
 ## [Portal 1.2.0] — 2026-12-12
 
 Catalog, storage, identity and integration release: live merchandising with categories and imagery, seven cloud-storage adapters, external scheduled backups with retention, full staff user lifecycle, federated sign-in, primary/secondary email transports, and signed webhooks plus scoped inbound APIs.

@@ -5,9 +5,9 @@ import { safeEqual } from './crypto';
 import { logInfo } from './logger';
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);} }
 export type RequestContext={request:Request;ip:string;correlationId:string};
-export type User={id:string;tenantId:string;name:string;email:string;role:'admin'|'security'|'member'};
+export type User={id:string;tenantId:string;name:string;firstName?:string;lastName?:string;preferredName?:string;displayName?:string;email:string;role:'admin'|'security'|'member'};
 export type Auth={user:User;sessionId:string;csrfToken:string};
-export type CustomerAuth={customerId:string;tenantId:string;name:string;email:string;csrfToken:string;sessionId:string};
+export type CustomerAuth={customerId:string;tenantId:string;name:string;firstName:string;lastName:string;preferredName:string;displayName:string;email:string;csrfToken:string;sessionId:string};
 export function correlation():string{return randomUUID();}
 export function response(body:unknown,status=200,headers:HeadersInit={}):Response {
  return Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});

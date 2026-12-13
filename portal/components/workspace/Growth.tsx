@@ -22,6 +22,12 @@ function AdminTabs({ items, active, onChange }: { items: string[]; active: strin
  return <div className="af-tabs" role="tablist" aria-label="Section">{items.map(item => <button key={item} type="button" role="tab" aria-selected={active === item} className={active === item ? 'active' : ''} onClick={() => onChange(item)}>{item}</button>)}</div>;
 }
 function Busy({ busy }: { busy: boolean }) { return busy ? <LoaderCircle size={16} className="af-spin" aria-hidden="true" /> : null; }
+function saveBlob(filename: string, blob: Blob) {
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement('a');
+ link.href = url; link.download = filename; link.click();
+ window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /* Quotes */
 type QuoteLine = { description: string; quantity: number; unitPrice: number };
@@ -30,6 +36,7 @@ const emptyQuote = (): QuoteDraft => ({ customerName: '', customerEmail: '', tit
 export function QuotesView({ ctx }: { ctx: WorkspaceContext }) {
  const quotes = ctx.data.growth.quotes;
  const [open, setOpen] = useState(false); const [draft, setDraft] = useState<QuoteDraft>(emptyQuote()); const [busy, setBusy] = useState(false); const [selected, setSelected] = useState<Quote | null>(null); const [status, setStatus] = useState('all');
+ const [invoiceFor, setInvoiceFor] = useState<Quote | null>(null); const [dueDays, setDueDays] = useState(14);
  const filtered = quotes.filter(q => status === 'all' || q.status === status);
  const total = (d: QuoteDraft) => d.items.reduce((sum, item) => sum + Math.max(0, item.quantity) * Math.max(0, item.unitPrice), 0);
  function edit(quote?: Quote) {
@@ -45,12 +52,46 @@ export function QuotesView({ ctx }: { ctx: WorkspaceContext }) {
   } catch { /* notified */ } finally { setBusy(false); }
  }
  async function send(quote: Quote) { setBusy(true); try { const result = await run(ctx, 'quote.send', { id: quote.id }, 'Quote emailed.'); if (result && typeof result === 'object' && 'emailSent' in result && !result.emailSent) ctx.notify('Quote saved, but email delivery is not configured. Copy the quote link instead.', true); } catch { /* notified */ } finally { setBusy(false); } }
+ async function pdf(quote: Quote, kind: 'quote'|'invoice') {
+  setBusy(true);
+  try {
+   const result = await ctx.request('/api/v1/admin', { method: 'POST', body: JSON.stringify({ action: kind === 'quote' ? 'quote.pdf' : 'invoice.pdf', data: { id: kind === 'quote' ? quote.id : quote.invoiceId } }) });
+   if (!(result instanceof Blob)) throw new Error('The document could not be generated.');
+   saveBlob(`${kind}-${kind === 'quote' ? quote.number : quote.invoiceNumber ?? quote.number}.pdf`, result);
+   ctx.notify(`${kind === 'quote' ? 'Quote' : 'Invoice'} PDF downloaded.`);
+  } catch (error) { ctx.notify(errorMessage(error), true); } finally { setBusy(false); }
+ }
+ async function createInvoice(event: React.FormEvent) {
+  event.preventDefault(); if (!invoiceFor) return;
+  setBusy(true);
+  try {
+   const result = await run(ctx, 'quote.invoice', { id: invoiceFor.id, dueDays: Number(dueDays) }, 'Payable invoice created.') as { invoiceId?: string; invoiceNumber?: string; invoiceUrl?: string; alreadyExists?: boolean } | null;
+   if (result?.invoiceId) {
+    const invoiceId = result.invoiceId, invoiceNumber = result.invoiceNumber ?? '';
+    setSelected(s => s && s.id === invoiceFor.id ? { ...s, invoiceId, invoiceNumber, invoiceStatus: 'issued' } : s);
+    if (result.invoiceUrl) { await navigator.clipboard?.writeText(result.invoiceUrl); ctx.notify(result.alreadyExists ? 'This quote already has an invoice. Payment link copied.' : 'Invoice created. Secure payment link copied.'); }
+   }
+   setInvoiceFor(null);
+  } catch { /* notified */ } finally { setBusy(false); }
+ }
+ async function emailInvoice(quote: Quote) {
+  if (!quote.invoiceId) return;
+  setBusy(true);
+  try { const result = await run(ctx, 'invoice.send', { id: quote.invoiceId }, 'Invoice emailed with PDF.') as { emailSent?: boolean; invoiceUrl?: string } | null; if (result && !result.emailSent) ctx.notify('Invoice saved, but email delivery is not configured.', true); }
+  catch { /* notified */ } finally { setBusy(false); }
+ }
+ async function copyInvoiceLink(quote: Quote) {
+  if (!quote.invoiceId) return;
+  setBusy(true);
+  try { const result = await run(ctx, 'invoice.link', { id: quote.invoiceId }, 'Payment link ready.') as { invoiceUrl?: string } | null; if (result?.invoiceUrl) { await navigator.clipboard?.writeText(result.invoiceUrl); ctx.notify('Secure payment link copied.'); } }
+  catch { /* notified */ } finally { setBusy(false); }
+ }
  async function setQuoteStatus(quote: Quote, next: string) { setBusy(true); try { await run(ctx, 'quote.status', { id: quote.id, status: next }, 'Quote status updated.'); setSelected(null); } catch { /* notified */ } finally { setBusy(false); } }
  return <>
-  <div className="af-mini-stats"><div><span>Quotes loaded</span><strong>{quotes.length}</strong></div><div><span>Awaiting acceptance</span><strong>{quotes.filter(q => q.status === 'sent').length}</strong></div><div><span>Accepted value</span><strong>{currency(quotes.filter(q => q.status === 'accepted').reduce((sum, q) => sum + q.totalCents, 0), quotes[0]?.currency ?? 'AED')}</strong></div></div>
+  <div className="af-mini-stats"><div><span>Quotes loaded</span><strong>{quotes.length}</strong></div><div><span>Awaiting acceptance</span><strong>{quotes.filter(q => q.status === 'sent').length}</strong></div><div><span>Invoiced</span><strong>{quotes.filter(q => q.invoiceId).length}</strong></div><div><span>Accepted value</span><strong>{currency(quotes.filter(q => q.status === 'accepted').reduce((sum, q) => sum + q.totalCents, 0), quotes[0]?.currency ?? 'AED')}</strong></div></div>
   <Panel title="Quotes" description="Prepare considered proposals, email them with a private link, and track acceptance." action={<button className="af-button primary" onClick={() => edit()}><Plus size={16} aria-hidden="true" />New quote</button>}>
    <div className="af-toolbar"><select aria-label="Filter quotes by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option>{['draft','sent','accepted','declined','expired'].map(s => <option key={s} value={s}>{s}</option>)}</select><span className="af-muted af-small">{filtered.length} shown</span></div>
-   <div className="af-table-wrap" tabIndex={0}><table><thead><tr><th>Quote</th><th>Client</th><th>Total</th><th>Status</th><th>Created</th><th><span className="af-sr-only">Actions</span></th></tr></thead><tbody>{filtered.map(quote => <tr key={quote.id}><td><button className="af-text-button" onClick={() => setSelected(quote)}>{quote.number}</button><small className="af-block af-muted">{quote.title}</small></td><td>{quote.customerName}<small className="af-block af-muted">{quote.customerEmail}</small></td><td><strong>{currency(quote.totalCents, quote.currency)}</strong></td><td><Badge>{quote.status}</Badge></td><td>{date(quote.createdAt)}</td><td><div className="af-row-actions"><button className="af-icon-button" onClick={() => edit(quote)} aria-label={`Edit ${quote.number}`}><Pencil size={16} /></button><button className="af-icon-button" onClick={() => send(quote)} disabled={busy || ctx.demo} aria-label={`Email ${quote.number}`}><Send size={16} /></button></div></td></tr>)}</tbody></table>{!filtered.length && <Empty title="No quotes yet">Create a quote to send a private proposal to a client.</Empty>}</div>
+   <div className="af-table-wrap" tabIndex={0}><table><thead><tr><th>Quote</th><th>Client</th><th>Total</th><th>Status</th><th>Created</th><th><span className="af-sr-only">Actions</span></th></tr></thead><tbody>{filtered.map(quote => <tr key={quote.id}><td><button className="af-text-button" onClick={() => setSelected(quote)}>{quote.number}</button><small className="af-block af-muted">{quote.title}</small></td><td>{quote.customerName}<small className="af-block af-muted">{quote.customerEmail}</small></td><td><strong>{currency(quote.totalCents, quote.currency)}</strong></td><td><Badge>{quote.status}</Badge>{quote.invoiceNumber && <small className="af-block af-muted">{quote.invoiceNumber} · {quote.invoiceStatus}</small>}</td><td>{date(quote.createdAt)}</td><td><div className="af-row-actions"><button className="af-icon-button" onClick={() => edit(quote)} aria-label={`Edit ${quote.number}`}><Pencil size={16} /></button><button className="af-icon-button" onClick={() => send(quote)} disabled={busy || ctx.demo} aria-label={`Email ${quote.number}`}><Send size={16} /></button><button className="af-icon-button" onClick={() => pdf(quote, 'quote')} disabled={busy || ctx.demo} aria-label={`Download ${quote.number} PDF`}><Download size={16} /></button></div></td></tr>)}</tbody></table>{!filtered.length && <Empty title="No quotes yet">Create a quote to send a private proposal to a client.</Empty>}</div>
   </Panel>
   <div className="af-inline-note"><FileText size={18} aria-hidden="true" /><span>Quotes are priced server-side. Email delivery uses the configured primary provider with automatic secondary failover. Expired quotes cannot be accepted.</span></div>
   <Modal open={open} onOpenChange={setOpen} title={draft.id ? 'Edit quote' : 'New quote'} description="Line items are stored in the smallest currency unit to avoid rounding errors." wide>
@@ -65,7 +106,8 @@ export function QuotesView({ ctx }: { ctx: WorkspaceContext }) {
     <div className="af-dialog-actions"><button type="button" className="af-button" onClick={() => setOpen(false)}>Cancel</button><button className="af-button primary" disabled={busy}>{busy ? <Busy busy /> : <CheckCircle2 size={16} aria-hidden="true" />}Save quote</button></div>
    </form>
   </Modal>
-  <Modal open={!!selected} onOpenChange={o => !o && setSelected(null)} title={selected?.number ?? 'Quote'} description={selected ? `${selected.customerName} · ${selected.customerEmail}` : ''} wide>{selected && <><div className="af-invoice-header"><div><span className="af-eyebrow">{selected.title}</span><h3>{currency(selected.totalCents, selected.currency)}</h3><p>Deposit {currency(selected.depositCents, selected.currency)} · {selected.expiresAt ? `Expires ${date(selected.expiresAt)}` : 'No expiry'}</p></div><Badge>{selected.status}</Badge></div><div className="af-table-wrap" tabIndex={0}><table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>{selected.items.map((item, i) => <tr key={i}><td>{item.description}</td><td>{item.quantity}</td><td>{currency(item.unitPriceCents, selected.currency)}</td><td>{currency(item.totalCents ?? item.unitPriceCents * item.quantity, selected.currency)}</td></tr>)}</tbody></table></div>{selected.notes && <p className="af-muted">{selected.notes}</p>}<div className="af-dialog-actions"><button className="af-button" onClick={() => send(selected)} disabled={busy || ctx.demo}><Send size={16} aria-hidden="true" />Email quote</button><select aria-label="Quote status" value={selected.status} onChange={e => setQuoteStatus(selected, e.target.value)} disabled={busy}>{['draft','sent','accepted','declined','expired'].map(s => <option key={s} value={s}>{s}</option>)}</select></div></>}</Modal>
+  <Modal open={!!selected} onOpenChange={o => !o && setSelected(null)} title={selected?.number ?? 'Quote'} description={selected ? `${selected.customerName} · ${selected.customerEmail}` : ''} wide>{selected && <><div className="af-invoice-header"><div><span className="af-eyebrow">{selected.title}</span><h3>{currency(selected.totalCents, selected.currency)}</h3><p>Deposit {currency(selected.depositCents, selected.currency)} · {selected.expiresAt ? `Expires ${date(selected.expiresAt)}` : 'No expiry'}</p></div><Badge>{selected.status}</Badge></div><div className="af-table-wrap" tabIndex={0}><table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>{selected.items.map((item, i) => <tr key={i}><td>{item.description}</td><td>{item.quantity}</td><td>{currency(item.unitPriceCents, selected.currency)}</td><td>{currency(item.totalCents ?? item.unitPriceCents * item.quantity, selected.currency)}</td></tr>)}</tbody></table></div>{selected.notes && <p className="af-muted">{selected.notes}</p>}{selected.invoiceNumber && <div className="af-inline-note"><FileText size={16} aria-hidden="true" /><span>Invoice {selected.invoiceNumber} · {selected.invoiceStatus}. Download it, email it with its PDF, or copy its secure payment link.</span></div>}<div className="af-dialog-actions"><button className="af-button" onClick={() => pdf(selected, 'quote')} disabled={busy || ctx.demo}><Download size={16} aria-hidden="true" />Quote PDF</button><button className="af-button" onClick={() => send(selected)} disabled={busy || ctx.demo}><Send size={16} aria-hidden="true" />Email quote</button>{!selected.invoiceId ? <button className="af-button primary" onClick={() => { setDueDays(14); setInvoiceFor(selected); }} disabled={busy || ctx.demo || !['sent','accepted'].includes(selected.status)} title={!['sent','accepted'].includes(selected.status) ? 'Send or accept the quote before invoicing' : undefined}><CreditCard size={16} aria-hidden="true" />Create payable invoice</button> : <><button className="af-button" onClick={() => pdf(selected, 'invoice')} disabled={busy || ctx.demo}><Download size={16} aria-hidden="true" />Invoice PDF</button><button className="af-button" onClick={() => emailInvoice(selected)} disabled={busy || ctx.demo}><Mail size={16} aria-hidden="true" />Email invoice</button><button className="af-button" onClick={() => copyInvoiceLink(selected)} disabled={busy || ctx.demo}><Copy size={16} aria-hidden="true" />Payment link</button></>}<select aria-label="Quote status" value={selected.status} onChange={e => setQuoteStatus(selected, e.target.value)} disabled={busy}>{['draft','sent','accepted','declined','expired'].map(s => <option key={s} value={s}>{s}</option>)}</select></div></>}</Modal>
+  <Modal open={!!invoiceFor} onOpenChange={o => !o && setInvoiceFor(null)} title="Create a payable invoice" description={invoiceFor ? `${invoiceFor.number} · ${currency(invoiceFor.totalCents, invoiceFor.currency)}` : ''}>{invoiceFor && <form className="af-form" onSubmit={createInvoice}><Field label="Payment due in (days)" hint="The public invoice shows this due date and accepts Stripe or Ziina payments when configured."><input type="number" min={0} max={365} required value={dueDays} onChange={e => setDueDays(Number(e.target.value))} /></Field><div className="af-inline-note"><ShieldCheck size={16} aria-hidden="true" /><span>The invoice copies this quote&apos;s line items and totals. Its payment link uses a high-entropy token that is stored only as a hash plus an encrypted copy.</span></div><div className="af-dialog-actions"><button type="button" className="af-button" onClick={() => setInvoiceFor(null)}>Cancel</button><button className="af-button primary" disabled={busy}><Busy busy={busy} />Create invoice</button></div></form>}</Modal>
  </>;
 }
 

@@ -8,7 +8,7 @@ import { ApiError, checkCsrf, checkCustomerCsrf, correlation, logRequest, respon
 import { logError } from './logger';
 import { auditRead,auditVerify,createBan,releaseBan,releases,revokeSession,updateBrand,workspace } from './workspace';
 import { customerDashboard, customerLogin, customerLogout, customerReceipt, customerSession, customerSignup, customerVerifyEmail, emailCustomerReceipt, requestPasswordReset, resetPassword, updateCustomerProfile, withCustomer } from './customer';
-import { acceptPublicQuote, createPublicBooking, createPublicOrder, emailPublicReceipt, publicAvailability, publicBookingStatus, publicCartQuote, publicConfig, publicOrderStatus, publicPaymentStatus, publicQuote, publicReceipt, stripeWebhook, ziinaWebhook } from './public';
+import { acceptPublicQuote, createPublicBooking, createPublicOrder, emailPublicReceipt, payPublicInvoice, publicAvailability, publicBookingStatus, publicCartQuote, publicConfig, publicInvoice, publicInvoicePdf, publicOrderStatus, publicPaymentStatus, publicQuote, publicQuotePdf, publicReceipt, stripeWebhook, ziinaWebhook } from './public';
 import { adminAction } from './growth';
 import { ssoCallback, ssoProviders, startSso } from './federation';
 import { integrationApi } from './integration-api';
@@ -30,7 +30,7 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
  const known=new Set([
   'GET health','GET auth/status','POST auth/bootstrap','POST auth/bootstrap/confirm','POST auth/login','POST auth/mfa','GET auth/session','POST auth/logout',
   'GET workspace','GET audit','GET audit/export','POST audit/export','GET audit/verify','POST security/bans','PATCH brand','GET releases',
-  'GET public/config','GET public/availability','POST public/bookings','GET public/booking','POST public/cart/quote','POST public/orders','GET public/order','GET public/quote','POST public/quote/accept','GET public/payment','POST public/receipt/email','GET public/receipt',
+  'GET public/config','GET public/availability','POST public/bookings','GET public/booking','POST public/cart/quote','POST public/orders','GET public/order','GET public/quote','GET public/quote/pdf','POST public/quote/accept','GET public/invoice','GET public/invoice/pdf','POST public/invoice/pay','GET public/payment','POST public/receipt/email','GET public/receipt',
   'POST public/payments/stripe/webhook','POST public/payments/ziina/webhook',
   'POST customer/signup','POST customer/login','POST customer/logout','GET customer/session','GET customer/dashboard','PATCH customer/profile','POST customer/verify-email','POST customer/password-reset/request','POST customer/password-reset/confirm',
   'POST admin','GET auth/sso/providers','GET auth/sso/start','GET auth/sso/callback','POST auth/password-reset','GET integrations/catalog','GET integrations/orders','GET integrations/customers','POST integrations/orders/status',
@@ -48,7 +48,7 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
   stage='ingress_policy';
   const {rows}=await database().query('SELECT aegis.ip_banned($1::inet) AS banned',[context.ip]);
   if(rows[0].banned)throw new ApiError(403,'Request denied');
-  if(!known.has(routeKey) && !dynamicDelete && !dynamicCustomerReceipt && !dynamicMedia)throw new ApiError(404,'Endpoint not implemented');
+  if(!known.has(routeKey) && !dynamicDelete && !dynamicCustomerReceipt && !dynamicCustomerReceiptEmail && !dynamicMedia)throw new ApiError(404,'Endpoint not implemented');
   stage='handler';
   // Public configuration is the only route that does not need a database read for its core payload.
   if(routeKey==='GET public/config') {
@@ -94,8 +94,16 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
    result=await publicOrderStatus(context);
   } else if(routeKey==='GET public/quote') {
    result=await publicQuote(context);
+  } else if(routeKey==='GET public/quote/pdf') {
+   result=await publicQuotePdf(context);
   } else if(routeKey==='POST public/quote/accept') {
    result=await acceptPublicQuote(context);
+  } else if(routeKey==='GET public/invoice') {
+   result=await publicInvoice(context);
+  } else if(routeKey==='GET public/invoice/pdf') {
+   result=await publicInvoicePdf(context);
+  } else if(routeKey==='POST public/invoice/pay') {
+   result=await payPublicInvoice(context);
   } else if(routeKey==='GET public/payment') {
    result=await publicPaymentStatus(context);
   } else if(routeKey==='POST public/receipt/email') {
@@ -172,6 +180,12 @@ export async function handleApi(request:Request,pathSegments?:string[]):Promise<
  result.headers.set('Cache-Control','no-store');
  result.headers.set('X-Content-Type-Options','nosniff');
  result.headers.set('Referrer-Policy','no-referrer');
- logRequest(context,method,known.has(routeKey)?path:dynamicDelete?path.replace(/\/[\da-f-]{36}$/i,'/:id'):'unknown',result.status,start);
+ const logPath = known.has(routeKey) ? path
+  : dynamicDelete ? path.replace(/\/[\da-f-]{36}$/i,'/:id')
+  : dynamicCustomerReceiptEmail ? 'customer/receipts/:id/email'
+  : dynamicCustomerReceipt ? 'customer/receipts/:id'
+  : dynamicMedia ? 'media/:id'
+  : 'unknown';
+ logRequest(context,method,logPath,result.status,start);
  return result;
 }

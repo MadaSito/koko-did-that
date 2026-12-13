@@ -143,7 +143,11 @@ export function AuthFlow({ mode }: { mode: 'setup' | 'login' }) {
               {step === 'credentials' ? <>
                 {mode === 'setup' && <>
                   <label>Deployment bootstrap token<input name="token" type="password" autoComplete="off" minLength={32} maxLength={512} required placeholder="Enter your server’s bootstrap token" /></label>
-                  <label>Your name<input name="name" autoComplete="name" minLength={2} maxLength={100} required placeholder="Amara Okafor" /></label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+                    <label>First name<input name="firstName" autoComplete="given-name" minLength={1} maxLength={50} required placeholder="Amara" /></label>
+                    <label>Last name<input name="lastName" autoComplete="family-name" minLength={1} maxLength={50} required placeholder="Okafor" /></label>
+                  </div>
+                  <label>Preferred name <span style={{ opacity: 0.7, fontWeight: 400 }}>(optional)</span><input name="preferredName" autoComplete="nickname" maxLength={50} placeholder="How should we greet you?" /></label>
                 </>}
                 <label>{t('email')}<input name="email" type="email" autoComplete="username" maxLength={254} required placeholder="you@youratelier.com" /></label>
                 <label>{t('password')}<input name="password" type="password" autoComplete={mode === 'setup' ? 'new-password' : 'current-password'} minLength={mode === 'setup' ? 12 : 1} maxLength={128} required placeholder={mode === 'setup' ? 'At least 12 characters' : 'Enter your password'} /></label>

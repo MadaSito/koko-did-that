@@ -33,16 +33,16 @@ export function defaultTemplates(tenantName = 'KOKO DID THAT') {
   { key: 'password_reset', name: 'Password reset', subject: 'Reset your {{business_name}} password', text: 'Hello {{customer_name}},\n\nReset your password: {{reset_url}}\n\nThis link expires in 60 minutes. If you did not request it, ignore this email.', html: shell('Reset your password.', 'We received a request to reset your account password. This link expires in 60 minutes.', '<p style="font-size:14px;color:#5b554c">If you did not request a reset, no action is needed.</p>', '<a href="{{reset_url}}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px;font-family:Arial,sans-serif;font-size:13px">Choose a new password</a>') },
   { key: 'booking_confirmation', name: 'Booking confirmation', subject: 'Your {{business_name}} appointment', text: 'Hello {{customer_name}},\n\nYour appointment for {{service_name}} is confirmed for {{appointment_time}}.\n\nReference: {{reference}}', html: shell('Your appointment is confirmed.', '{{service_name}} with {{business_name}}.', '<table role="presentation" cellspacing="0" cellpadding="0" style="font-family:Arial,sans-serif;font-size:14px;color:#3f3a33"><tr><td style="padding:6px 0;color:#7b7367">When</td><td style="padding:6px 0 6px 24px">{{appointment_time}}</td></tr><tr><td style="padding:6px 0;color:#7b7367">Reference</td><td style="padding:6px 0 6px 24px">{{reference}}</td></tr></table>', '') },
   { key: 'quote_sent', name: 'Quote sent', subject: 'Your quote {{quote_number}} from {{business_name}}', text: 'Hello {{customer_name}},\n\nYour quote {{quote_number}} is ready: {{quote_url}}\n\nTotal: {{total}}\nValid until: {{expires_at}}', html: shell('Your quote is ready.', 'Quote {{quote_number}} has been prepared for you.', '<p style="font-family:Arial,sans-serif;font-size:24px;color:#1d1d1b;margin:0 0 18px">{{total}}</p><p style="font-size:14px;color:#5b554c">Valid until {{expires_at}}.</p>', '<a href="{{quote_url}}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px;font-family:Arial,sans-serif;font-size:13px">Review and accept</a>') },
+  { key: 'invoice_sent', name: 'Invoice sent', subject: 'Invoice {{invoice_number}} from {{business_name}}', text: 'Hello {{customer_name}},\n\nInvoice {{invoice_number}} has been issued for {{total}}.\nDue: {{due_at}}\nView and pay: {{invoice_url}}\n\nA branded PDF is attached for your records.', html: shell('Your invoice is ready.', 'Invoice {{invoice_number}} has been issued for {{total}}.', '<p style="font-size:14px;color:#5b554c">Due {{due_at}}. A branded PDF is attached for your records.</p>', '<a href="{{invoice_url}}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px;font-family:Arial,sans-serif;font-size:13px">View and pay invoice</a>') },
   { key: 'payment_receipt', name: 'Payment receipt', subject: 'Receipt {{receipt_number}} from {{business_name}}', text: 'Hello {{customer_name}},\n\nThank you. Your payment of {{amount}} has been received.\nReceipt: {{receipt_number}}\nDownload: {{receipt_url}}', html: shell('Payment received.', 'Thank you. Your receipt is ready.', '<p style="font-family:Arial,sans-serif;font-size:24px;color:#1d1d1b;margin:0 0 6px">{{amount}}</p><p style="font-size:13px;color:#7b7367">Receipt {{receipt_number}}</p>', '<a href="{{receipt_url}}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px;font-family:Arial,sans-serif;font-size:13px">Download receipt</a>') },
   { key: 'order_confirmation', name: 'Order confirmation', subject: 'Order {{order_number}} received by {{business_name}}', text: 'Hello {{customer_name}},\n\nWe have received order {{order_number}}.\nTotal: {{total}}\nStatus: {{status}}', html: shell('Your order is with us.', 'Order {{order_number}} has been received and is now in our atelier workflow.', '<p style="font-family:Arial,sans-serif;font-size:22px;color:#1d1d1b;margin:0 0 6px">{{total}}</p><p style="font-size:13px;color:#7b7367">Current status: {{status}}</p>', '') },
   { key: 'announcement', name: 'Announcement', subject: '{{title}} — {{business_name}}', text: '{{body}}\n\n{{business_name}}', html: shell('{{title}}', '{{body}}', '', '') },
  ];
 }
 
-export async function ensureEmailTemplates(client: PoolClient, tenantId: string): Promise<void> {
- const { rows } = await client.query<{ count: string }>('SELECT count(*)::text AS count FROM aegis.email_templates WHERE tenant_id=$1', [tenantId]);
- if (Number(rows[0]?.count ?? 0) > 0) return;
- for (const template of defaultTemplates()) {
+export async function ensureEmailTemplates(client: PoolClient, tenantId: string, tenantName?: string): Promise<void> {
+ const name = tenantName || (await client.query('SELECT name FROM aegis.brand_settings WHERE tenant_id=$1', [tenantId])).rows[0]?.name || 'KOKO DID THAT';
+ for (const template of defaultTemplates(String(name))) {
   await client.query('INSERT INTO aegis.email_templates(id,tenant_id,key,name,subject,html,text) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(tenant_id,key) DO NOTHING', [randomUUID(), tenantId, template.key, template.name, template.subject, template.html, template.text]);
  }
 }
@@ -151,7 +151,14 @@ export async function sendTransportTest(tenantId: string, slot: 'primary'|'secon
  return deliverWithSettings(settingsFromTransport(tenantId,transport),[transport.provider],{ tenantId,to,subject:'KOKO DID THAT email transport test',html:'<p>This is a test message from your KOKO DID THAT portal. This transport is configured correctly.</p>',text:'This is a test message from your KOKO DID THAT portal. This transport is configured correctly.',templateKey:'transport_test' });
 }
 export async function sendTemplateEmail(input: { tenantId: string; to: string; templateKey: string; variables: Record<string, string | number | null | undefined>; fromName?: string; attachments?: EmailAttachment[] }): Promise<SendResult> {
- const template = await transaction(input.tenantId, async client => (await client.query('SELECT key,subject,html,text,active FROM aegis.email_templates WHERE tenant_id=$1 AND key=$2', [input.tenantId, input.templateKey])).rows[0]);
+ const template = await transaction(input.tenantId, async client => {
+  let row = (await client.query('SELECT key,subject,html,text,active FROM aegis.email_templates WHERE tenant_id=$1 AND key=$2', [input.tenantId, input.templateKey])).rows[0];
+  if (!row) {
+   await ensureEmailTemplates(client, input.tenantId);
+   row = (await client.query('SELECT key,subject,html,text,active FROM aegis.email_templates WHERE tenant_id=$1 AND key=$2', [input.tenantId, input.templateKey])).rows[0];
+  }
+  return row;
+ });
  if (!template || !template.active) return { sent: false, attempts: 0, errorCode: 'TEMPLATE_NOT_FOUND' };
  return sendEmail({ tenantId: input.tenantId, to: input.to, subject: renderTemplate(template.subject, input.variables), html: renderTemplate(template.html, input.variables, true), text: renderTemplate(template.text, input.variables), templateKey: input.templateKey, fromName: input.fromName, attachments: input.attachments });
 }

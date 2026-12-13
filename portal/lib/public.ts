@@ -13,6 +13,8 @@ import { completePayment, createPaymentRecord, locatePaymentByProviderRef, payme
 import { quoteCart, type CartLine } from './commerce';
 import { dayBounds, depositCents, generateSlots, overlaps, zonedDateTime } from './availability';
 import { withCustomer } from './customer';
+import { businessDocumentPdf, documentFilename } from './documents';
+import { publicInvoiceDocument, publicQuoteDocument } from './document-service';
 
 type PublicService = { id: string; name: string; description: string; duration: number; priceCents: number; currency: string; depositRequired: boolean; depositCents: number };
 async function publicTenant(): Promise<string | null> {
@@ -210,7 +212,7 @@ export async function publicQuote(context: RequestContext): Promise<Response> {
  const { rows } = await database().query('SELECT * FROM aegis.quote_scope($1)', [tokenHash(token)]);
  if (!rows.length) throw new ApiError(404, 'Quote not found');
  const data = await transaction(rows[0].tenant_id, async client => {
-  const quote = (await client.query('SELECT q.id,q.number,q.title,q.notes,q.status,q.currency,q.subtotal_cents AS "subtotalCents",q.tax_cents AS "taxCents",q.total_cents AS "totalCents",q.deposit_cents AS "depositCents",q.expires_at AS "expiresAt",q.created_at AS "createdAt",c.name AS "customerName",b.name AS "businessName" FROM aegis.quotes q LEFT JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id LEFT JOIN aegis.brand_settings b ON b.tenant_id=q.tenant_id WHERE q.id=$1 AND q.tenant_id=$2', [rows[0].quote_id, rows[0].tenant_id])).rows[0];
+  const quote = (await client.query('SELECT q.id,q.number,q.title,q.notes,q.status,q.currency,q.subtotal_cents AS "subtotalCents",q.tax_cents AS "taxCents",q.total_cents AS "totalCents",q.deposit_cents AS "depositCents",q.expires_at AS "expiresAt",q.created_at AS "createdAt",COALESCE(NULLIF(a.preferred_name,\'\'),NULLIF(a.first_name,\'\'),c.name,\'Client\') AS "customerName",b.name AS "businessName" FROM aegis.quotes q LEFT JOIN aegis.customers c ON c.id=q.customer_id AND c.tenant_id=q.tenant_id LEFT JOIN aegis.customer_accounts a ON a.id=c.customer_account_id AND a.tenant_id=c.tenant_id LEFT JOIN aegis.brand_settings b ON b.tenant_id=q.tenant_id WHERE q.id=$1 AND q.tenant_id=$2', [rows[0].quote_id, rows[0].tenant_id])).rows[0];
   if (!quote) return null;
   const items = (await client.query('SELECT description,quantity,unit_price_cents AS "unitPriceCents",total_cents AS "totalCents" FROM aegis.quote_items WHERE quote_id=$1 AND tenant_id=$2 ORDER BY sort_order', [rows[0].quote_id, rows[0].tenant_id])).rows;
   return { ...quote, items, providers: await providerStatus(rows[0].tenant_id) };
@@ -241,6 +243,78 @@ export async function acceptPublicQuote(context: RequestContext): Promise<Respon
   await appendAudit(client, { tenantId: rows[0].tenant_id, ip: context.ip, correlationId: context.correlationId }, { action: 'quote.accepted', resource: `quote:${quote.id}`, outcome: 'success' });
  });
  return response({ accepted: true });
+}
+export async function publicQuotePdf(context: RequestContext): Promise<Response> {
+ const token = new URL(context.request.url).searchParams.get('token') ?? '';
+ const document = await publicQuoteDocument(token);
+ if (!document) throw new ApiError(404, 'Quote not found');
+ const pdf = businessDocumentPdf(document);
+ const body = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
+ return new Response(body, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${documentFilename('quote', document.number)}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+export async function publicInvoice(context: RequestContext): Promise<Response> {
+ const token = new URL(context.request.url).searchParams.get('token') ?? '';
+ if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ApiError(404, 'Invoice not found');
+ const { rows } = await database().query('SELECT * FROM aegis.invoice_scope($1)', [tokenHash(token)]);
+ if (!rows.length) throw new ApiError(404, 'Invoice not found');
+ const data = await transaction(rows[0].tenant_id, async client => {
+  const invoice = (await client.query('SELECT i.id,i.number,i.status,i.currency,i.subtotal_cents AS "subtotalCents",i.tax_cents AS "taxCents",i.total_cents AS "totalCents",i.notes,i.due_at AS "dueAt",i.issued_at AS "issuedAt",i.paid_at AS "paidAt",i.created_at AS "createdAt",COALESCE(NULLIF(a.preferred_name,\'\'),NULLIF(a.first_name,\'\'),c.name,\'Client\') AS "customerName",b.name AS "businessName" FROM aegis.invoices i LEFT JOIN aegis.customers c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id LEFT JOIN aegis.customer_accounts a ON a.id=c.customer_account_id AND a.tenant_id=c.tenant_id LEFT JOIN aegis.brand_settings b ON b.tenant_id=i.tenant_id WHERE i.id=$1 AND i.tenant_id=$2', [rows[0].invoice_id, rows[0].tenant_id])).rows[0];
+  if (!invoice) return null;
+  const items = (await client.query('SELECT description,quantity,unit_price_cents AS "unitPriceCents",total_cents AS "totalCents" FROM aegis.invoice_items WHERE invoice_id=$1 AND tenant_id=$2 ORDER BY sort_order', [rows[0].invoice_id, rows[0].tenant_id])).rows;
+  return { ...invoice, items, providers: await providerStatus(rows[0].tenant_id) };
+ });
+ if (!data) throw new ApiError(404, 'Invoice not found');
+ return response({ invoice: data });
+}
+export async function publicInvoicePdf(context: RequestContext): Promise<Response> {
+ const token = new URL(context.request.url).searchParams.get('token') ?? '';
+ const document = await publicInvoiceDocument(token);
+ if (!document) throw new ApiError(404, 'Invoice not found');
+ const pdf = businessDocumentPdf(document);
+ const body = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
+ return new Response(body, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${documentFilename('invoice', document.number)}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+export async function payPublicInvoice(context: RequestContext): Promise<Response> {
+ checkOrigin(context.request); await rateLimit(context, 'public_invoice_pay');
+ const input = await body(context.request, z.object({ provider: z.enum(['stripe','ziina']) }).strict());
+ const token = new URL(context.request.url).searchParams.get('token') ?? '';
+ if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ApiError(404, 'Invoice not found');
+ const { rows } = await database().query('SELECT * FROM aegis.invoice_scope($1)', [tokenHash(token)]);
+ if (!rows.length) throw new ApiError(404, 'Invoice not found');
+ const providers = await providerStatus(rows[0].tenant_id);
+ if (!providers[input.provider]) throw new ApiError(503, 'The selected payment provider is not configured');
+ const prepared = await transaction(rows[0].tenant_id, async client => {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`invoice-payment:${rows[0].invoice_id}`]);
+  const invoice = (await client.query('SELECT i.id,i.customer_id AS "customerId",i.number,i.total_cents AS "totalCents",i.currency,i.status,i.due_at AS "dueAt",COALESCE(c.email,\'\') AS "customerEmail" FROM aegis.invoices i LEFT JOIN aegis.customers c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id WHERE i.id=$1 AND i.tenant_id=$2 FOR UPDATE OF i', [rows[0].invoice_id, rows[0].tenant_id])).rows[0];
+  if (!invoice) return { kind: 'missing' as const };
+  if (invoice.status === 'paid') return { kind: 'paid' as const };
+  if (invoice.status !== 'issued') return { kind: 'not_payable' as const };
+  if (Number(invoice.totalCents) <= 0) return { kind: 'zero' as const };
+  const active = (await client.query("SELECT id,status,created_at AS \"createdAt\" FROM aegis.payments WHERE tenant_id=$1 AND invoice_id=$2 AND status IN ('pending','completed') ORDER BY created_at DESC LIMIT 1", [rows[0].tenant_id, invoice.id])).rows[0];
+  if (active?.status === 'completed') return { kind: 'paid' as const };
+  if (active) {
+   const ageMinutes = (Date.now() - new Date(active.createdAt).getTime()) / 60000;
+   if (ageMinutes < 30) return { kind: 'pending' as const };
+   await client.query("UPDATE aegis.payments SET status='failed',updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2 AND status='pending'", [active.id, rows[0].tenant_id]);
+   await appendAudit(client, { tenantId: rows[0].tenant_id, ip: context.ip, correlationId: context.correlationId }, { action: 'payment.checkout_expired', resource: `payment:${active.id}`, outcome: 'success', metadata: { invoiceId: String(invoice.id) } });
+  }
+  const payment = await createPaymentRecord({ tenantId: rows[0].tenant_id, customerId: invoice.customerId, invoiceId: invoice.id, provider: input.provider, amountCents: Number(invoice.totalCents), currency: invoice.currency, description: `Invoice ${invoice.number}` }, client);
+  return { kind: 'ready' as const, invoice, payment };
+ });
+ if (prepared.kind === 'missing') throw new ApiError(404, 'Invoice not found');
+ if (prepared.kind === 'paid') return response({ paid: true, alreadyPaid: true });
+ if (prepared.kind === 'not_payable') throw new ApiError(409, 'This invoice is not payable');
+ if (prepared.kind === 'zero') throw new ApiError(400, 'This invoice has no amount due');
+ if (prepared.kind === 'pending') throw new ApiError(409, 'A payment for this invoice is already in progress. Please complete it or try again in 30 minutes.');
+ const { invoice, payment } = prepared;
+ let checkout;
+ try {
+  checkout = await startCheckout({ tenantId: rows[0].tenant_id, paymentId: payment.id, provider: input.provider, successUrl: `${config().origin}/payment/return?payment=${payment.id}&token=${payment.receiptToken}&kind=invoice&next=${encodeURIComponent(`/invoice/${token}`)}`, cancelUrl: `${config().origin}/invoice/${token}?cancelled=1`, customerEmail: invoice.customerEmail || undefined });
+ } catch {
+  await transaction(rows[0].tenant_id, client => client.query("UPDATE aegis.payments SET status='failed',updated_at=clock_timestamp() WHERE id=$1 AND tenant_id=$2 AND status='pending'", [payment.id, rows[0].tenant_id])).catch(() => undefined);
+  throw new ApiError(502, 'The payment provider could not start checkout. Please try again.');
+ }
+ return response({ paid: false, paymentRequired: true, redirectUrl: checkout.redirectUrl });
 }
 async function rawBody(request: Request, limit = 262144): Promise<string> {
  const declared = Number(request.headers.get('content-length') ?? 0); if (declared > limit) throw new ApiError(413, 'Request too large');
