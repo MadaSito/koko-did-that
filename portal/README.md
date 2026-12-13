@@ -2,7 +2,7 @@
 
 A self-hosted client and atelier portal for **KOKO DID THAT**, built with Next.js 16 App Router, React 19, TypeScript and PostgreSQL 17+. It carries the same obsidian, ivory and champagne-gold identity as the KOKO marketing site, with a glossy editorial workspace, local multi-factor authentication, tenant-isolated records and a tamper-evident audit centre.
 
-The portal has **no Manus runtime dependency, no Manus OAuth and no hosted identity requirement**. It is designed to run on a VPS, in Docker, or on a Node application host such as Hostinger.
+The portal has **no Manus runtime dependency, no Manus OAuth and no hosted identity requirement**. It is designed to run on a VPS or in Docker. A managed Node application host is suitable only where it provides PostgreSQL and an authenticated reverse proxy that can overwrite the portal's trusted-ingress headers.
 
 ### Naming compatibility
 
@@ -222,18 +222,15 @@ bash deploy/install.sh --method bare-metal --domain portal.example.com
 
 Then follow [Deployment](docs/DEPLOYMENT.md) for PostgreSQL, systemd, reverse proxy and TLS. Linux with systemd, Node 22, pnpm 10.18+, PostgreSQL 17+ and a TLS proxy are operator prerequisites. The scripts do not install packages, invoke sudo, alter firewall rules or fetch remote installer scripts.
 
+For a provider-neutral Docker Compose runbook, including host sizing, DNS, firewall, backups, updates and monitoring, see [VPS deployment](docs/DEPLOYMENT-VPS.md).
+
 ### Hostinger Node hosting
 
-The standalone Next.js output can run on a Hostinger Node application plan:
+Hostinger’s managed **Node.js Web App** plans are not a supported production target for the portal. They do not provide PostgreSQL on Web or Cloud hosting, and their documented edge configuration does not provide a way to send the portal’s authenticated `X-Aegis-Proxy-Token` and `X-Aegis-Client-IP` headers. The build can succeed, but the running portal cannot authenticate ingress or reach its database without architectural changes that would weaken the zero-trust model.
 
-1. Build on the same OS/CPU ABI as the target (`pnpm install --frozen-lockfile && pnpm build`), because Argon2 is a native dependency.
-2. Upload the standalone runtime and static assets, or deploy the Docker image if the plan supports containers.
-3. Set the production environment variables from `.env.example` in the hosting panel; never commit them.
-4. Point the application origin at the public HTTPS URL and set `SESSION_COOKIE_MODE=strict`.
-5. Put a TLS reverse proxy in front of the app and ensure it overwrites client-IP headers. Do not expose the Node port directly.
-6. Run migrations with a separate administrator DSN before starting the new release.
+Use a **Hostinger VPS** for the portal. The separate marketing site at the repository root can run on a managed Node.js Web App.
 
-Hostinger’s Node environment must permit persistent PostgreSQL connectivity and the native Argon2 binary. If it does not, use the Docker/VPS path.
+See [Hostinger deployment](docs/DEPLOYMENT-HOSTINGER.md) for the compatibility matrix, the exact build-only settings, and the supported VPS procedure.
 
 ### Required production variables
 

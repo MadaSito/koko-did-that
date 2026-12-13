@@ -2,7 +2,12 @@
 
 Production runs independently on an operator-owned host: Next.js standalone on Node 22, PostgreSQL 17+, and Caddy TLS. Versions come from the lockfile. The Docker image uses conventional pinned `node:22.23.5-bookworm-slim`; Caddy is pinned `2.11.9-alpine`. PostgreSQL stays on maintained major 17. Tags are not immutable supply-chain digests: review updates and scan rebuilt images rather than assuming a forever-safe pin.
 
-This record covers KOKO portal **1.0.0**. Internal `aegis`/`aegisflow` names are retained for schema, environment and systemd compatibility; see [README.md](README.md). The installer generates independent secrets, writes a mode-600 environment file, and never starts services without an explicit `--action deploy`.
+This record covers the KOKO portal deployment contract through **1.3.0**. Internal `aegis`/`aegisflow` names are retained for schema, environment and systemd compatibility; see [README.md](README.md). The installer generates independent secrets, writes a mode-600 environment file, and never starts services without an explicit `--action deploy`.
+
+For step-by-step host installation, use the companion guides:
+
+- [Hostinger deployment](DEPLOYMENT-HOSTINGER.md) — why the managed Node.js Web App plan is not compatible, and how to deploy on a Hostinger VPS.
+- [VPS deployment](DEPLOYMENT-VPS.md) — provider-neutral Ubuntu/Debian host preparation, Docker Compose, DNS, firewall, backups, updates and monitoring.
 
 ## App image is not the full deployment
 

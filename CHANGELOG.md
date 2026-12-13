@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Documentation
+
+- Added a Hostinger deployment guide covering the managed Node.js Web App compatibility boundary (no PostgreSQL, no authenticated proxy headers), build-only settings, and the supported Hostinger VPS procedure.
+- Added a provider-neutral VPS deployment guide covering sizing, DNS, SSH hardening, firewall, Docker installation, secret generation, deployment, first-run setup, backups, restore, updates, monitoring, CDN trust, troubleshooting and a go-live checklist.
+- Corrected the portal README so it no longer claims that the managed Hostinger Node.js plan is a supported production target.
+
 ## [Portal 1.3.0] — 2026-12-13
 
 Quote-to-cash release: branded PDF quotes and invoices, quote email with a PDF attachment, payable invoices with secure public payment links, duplicate-payment protection, and first, last and preferred names across customer and staff accounts.

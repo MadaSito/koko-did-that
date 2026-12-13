@@ -9,7 +9,7 @@
 
 **KOKO DID THAT** is a luxury hair atelier in Dubai, founded by **Charles Chinenye** in 2019. The brand is positioned as an international beauty house — braiding, protective styling, wig construction, editorial and bridal hair, and a mobile atelier — not a neighbourhood salon.
 
-This repository holds the **production marketing website**, the **self-hosted KOKO client and atelier portal**, the **identity system**, the **compliance layer** (consent, privacy, accessibility) and the **deployment tooling** for Docker, a VPS and Hostinger Node hosting. The two applications are versioned and deployed independently.
+This repository holds the **production marketing website**, the **self-hosted KOKO client and atelier portal**, the **identity system**, the **compliance layer** (consent, privacy, accessibility) and the **deployment tooling** for Docker and a VPS. The marketing site can also run on managed Hostinger Node hosting; the portal cannot, because that product does not provide PostgreSQL or the authenticated proxy headers the portal requires. The two applications are versioned and deployed independently.
 
 | Item | Value |
 | --- | --- |
@@ -227,15 +227,18 @@ The portal's authenticated **security and audit centre** adds filtering by event
 | --- | --- |
 | Docker | `docker compose up -d --build`; multi-stage build; non-root; read-only rootfs; volumes for logs and data |
 | VPS / bare metal | `sudo ./install.sh --vps --domain … --email …`; systemd sandboxing; nginx + Let's Encrypt |
-| Hostinger Node hosting | GitHub deploy; framework **Other**; build `npm run build`; entry `server.js`; Node 22; env vars in hPanel |
+| Hostinger Node hosting — marketing site | GitHub deploy; framework **Other**; build `npm run build`; entry `server.js`; Node 22; env vars in hPanel |
 | Local | `npm start` on `:8080` |
 | Portal — Docker | `bash portal/deploy/install.sh --method docker --domain …`; Next.js standalone, PostgreSQL 17, Caddy TLS, non-root/read-only containers |
 | Portal — VPS | `bash portal/deploy/install.sh --method bare-metal --domain …`; systemd units, local PostgreSQL, authenticated reverse-proxy headers |
+| Portal — Hostinger VPS | Ubuntu 24.04, Docker Compose, PostgreSQL 17 and Caddy; see `portal/docs/DEPLOYMENT-HOSTINGER.md`. The managed Node.js Web App plan is not a supported portal target. |
 | Portal — local | `cd portal && pnpm install && pnpm dev`; `/demo` works without a database, while `/workspace`, `/signin`, `/book` and `/order` require PostgreSQL and a session where applicable |
 
 `install.sh` supports `--docker`, `--vps`, `--local`, `--domain`, `--email`, `--port`, `--no-tls`, `--yes`. It generates `IP_HASH_SALT`, writes a `0640` environment file and verifies `/healthz`.
 
 Environment variables are documented in `.env.example` and `hostinger/README.md`.
+
+Portal deployment guides: `portal/docs/DEPLOYMENT-HOSTINGER.md` (Hostinger product boundary and VPS steps) and `portal/docs/DEPLOYMENT-VPS.md` (provider-neutral VPS runbook).
 
 ---
 

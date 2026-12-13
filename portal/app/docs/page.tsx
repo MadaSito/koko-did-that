@@ -16,8 +16,8 @@ const sections: LegalSection[] = [
         <p>
           The KOKO DID THAT client and atelier portal is a self-hostable Next.js application for appointment, client,
           service, invoice and security operations. It is designed for a single atelier or a small group of
-          authorised team members, with explicit tenant isolation and no dependency on Manus runtime services,
-          Manus OAuth or a hosted identity provider.
+          authorised team members, with explicit tenant isolation and no dependency on an external agent runtime,
+          hosted OAuth service or hosted identity provider.
         </p>
         <p>
           The public <a href="/demo">demo workspace</a> uses synthetic records and cannot make live API calls. The
@@ -67,7 +67,7 @@ const sections: LegalSection[] = [
         <p>
           Provider configuration is server-side only. Client secrets must never be exposed to the browser or committed
           to the repository. Use the deployment environment file with restricted permissions. The application does
-          not use Manus OAuth, Manus identity or a Manus-hosted session.
+          not use an external agent runtime, hosted identity service or hosted session.
         </p>
         <p>
           For an Entra ID integration, register an application in the Microsoft Entra admin centre, configure a

@@ -251,3 +251,13 @@ Architecture and design decisions, in the order they were made. Format: context 
 **Decision.** Build the PDF objects inside `lib/documents.ts` with no runtime dependency and generate documents from tenant-scoped records. Store only a SHA-256 hash of each public token for lookup; invoices also keep an AES-256-GCM encrypted token so staff can re-share an existing link. Serialize invoice payment creation with a per-invoice advisory lock and a row lock, reject a second payment on a paid invoice, record a blocked attempt as `duplicate`, and audit `payment.duplicate_blocked`. Protect an in-flight checkout with a 30-minute pending guard.
 
 **Consequence.** The portal remains portable and self-hosted, and invoice state cannot be double-credited through concurrent requests. The first PDF implementation uses built-in Helvetica/WinAnsi fonts; Arabic and CJK typesetting require a later Unicode font and shaping engine. That limitation is documented in the release notes, README and application context rather than hidden.
+
+---
+
+### ADR-026 — The managed Hostinger Node.js Web App is not a supported portal target
+
+**Context.** The client asked for installation instructions for Hostinger Node.js hosting and for a VPS. Hostinger sells a managed Web App product and a VPS product. The managed product can build a Next.js app, but Web and Cloud plans do not provide PostgreSQL, and its documented edge configuration does not provide a way to inject the portal's `X-Aegis-Proxy-Token` and `X-Aegis-Client-IP` headers. The portal requires PostgreSQL 17+, a migration administrator that can create the restricted runtime role, and an authenticated reverse proxy for client-IP integrity.
+
+**Decision.** Do not document or support the managed Node.js Web App as a portal production target. Document the compatibility boundary and route the portal to a Hostinger VPS or any equivalent Linux VPS running the Docker Compose stack. Keep the separate marketing site eligible for the managed Node.js plan. Do not weaken MFA, the trusted-proxy check, or the database role model to make a managed deployment appear to work.
+
+**Consequence.** Hostinger customers need a VPS for the portal, while the marketing site can stay on a lower-cost managed plan. The decision preserves per-IP bans, rate limits, audit source addresses and tenant isolation. A future managed-host adapter would require an external PostgreSQL service with role-administration privileges and an authenticated edge that injects the two headers, followed by a fresh security review.

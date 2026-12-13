@@ -5,6 +5,8 @@ This folder preserves the engineering history that travelled with the portal fou
 | Document | Purpose |
 | --- | --- |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Docker, VPS and bare-metal deployment, configuration and trust boundary |
+| [DEPLOYMENT-HOSTINGER.md](DEPLOYMENT-HOSTINGER.md) | Hostinger product boundary, managed Node.js compatibility, and the supported Hostinger VPS procedure |
+| [DEPLOYMENT-VPS.md](DEPLOYMENT-VPS.md) | Provider-neutral VPS host preparation, Docker Compose, DNS, firewall, backups, updates and monitoring |
 | [VERIFICATION.md](VERIFICATION.md) | Test evidence and explicit limits of what was verified |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Database backup and restore procedure |
 | [app-context/APP_CONTEXT.md](app-context/APP_CONTEXT.md) | Foundation-era application context, retained as history |

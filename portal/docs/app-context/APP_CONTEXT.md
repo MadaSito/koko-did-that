@@ -43,6 +43,7 @@ Encrypted archives include customer data, catalog categories/items, media, quote
 - PDF documents use the built-in Helvetica WinAnsi fonts. Arabic, Chinese and other non-Latin scripts require an embedded Unicode font and shaping engine and are not correctly typeset in v1.3.
 - SIEM/syslog forwarding is a deployment responsibility. The application emits structured JSON logs and a tamper-evident audit chain; a collector such as Vector, Fluent Bit or rsyslog must ship them.
 - No production host, public domain or TLS certificate has been provisioned. Hosting remains paused at the client's request.
+- Hostinger's managed Node.js Web App is not a supported portal target: Web and Cloud plans do not provide PostgreSQL, and the documented edge does not inject the portal's authenticated proxy headers. Use a Hostinger VPS or any equivalent Docker-capable VPS; see `docs/DEPLOYMENT-HOSTINGER.md` and `docs/DEPLOYMENT-VPS.md`.
 
 ## API contract
 
